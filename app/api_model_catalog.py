@@ -1,6 +1,6 @@
 """Read-only, credential-scoped model catalog for the authenticated dashboard."""
 import asyncio,hashlib,logging,threading,time
-from ai_backend_settings import credentials,config,api_provider,validate_base_url,DEFAULT_LOCAL_BASE_URL
+from ai_backend_settings import credentials,config,api_provider,validate_base_url,verify_local_endpoint,DEFAULT_LOCAL_BASE_URL
 
 _models_lock=threading.Lock()
 _models_cache={}
@@ -27,9 +27,10 @@ def _candidate(item,provider='openai'):
 def available_models(root,key=None,provider=None,base_url=None):
  provider=provider or api_provider(config(root)['backend'])
  if provider not in ('openai','deepseek','local'):raise ValueError('Nieprawidłowy dostawca API.')
- resolved_url=None
+ resolved_url=None;saved_local_url=None
  if provider=='local':
-  resolved_url=validate_base_url(base_url or config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL))
+  resolved_url=verify_local_endpoint(base_url or config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL))
+  saved_local_url=validate_base_url(config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL))
   key=key if key is not None and key!='' else credentials(root,provider,base_url=resolved_url)
   if key and (not isinstance(key,str) or len(key)>2048 or any(ord(c)<33 for c in key)):raise ValueError('Podaj poprawny klucz API wybranego dostawcy.')
  else:
@@ -56,10 +57,13 @@ def available_models(root,key=None,provider=None,base_url=None):
     page=await page.get_next_page()
   return sorted(names)
 
- try:names=asyncio.run(fetch())
+ try:
+  names=asyncio.run(fetch())
+  from api_provider_errors import record
+  if key==credentials(root,provider) and (provider!='local' or resolved_url==saved_local_url):record(root,provider,expected_key=key)
  except Exception as error:
   from api_provider_errors import classify,message,record
-  if key==credentials(root,provider):record(root,provider,classify(error,provider),expected_key=key)
+  if key==credentials(root,provider) and (provider!='local' or resolved_url==saved_local_url):record(root,provider,classify(error,provider),expected_key=key)
   if classify(error,provider)['error_code']!='api_error':raise ValueError(message(error,provider)) from None
   if type(error).__name__=='AuthenticationError':raise ValueError('Klucz API wybranego dostawcy został odrzucony.') from None
   raise ValueError('Nie udało się pobrać listy modeli wybranego dostawcy API.') from None

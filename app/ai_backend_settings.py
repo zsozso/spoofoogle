@@ -1,5 +1,5 @@
 """Shared AI provider configuration; credentials never appear in dashboard state."""
-import hashlib,importlib.util,ipaddress,json,os,re,tomllib,uuid
+import hashlib,importlib.util,ipaddress,json,os,re,socket,tomllib,uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -29,31 +29,47 @@ def credential_name(backend):
  provider=api_provider(backend)
  return 'deepseek_api_key' if provider=='deepseek' else 'local_api_key' if provider=='local' else 'api_key'
 
+def _is_local_ip(ip):
+ return ip.is_loopback or ip.is_private or ip.is_link_local
+
 def _is_local_hostname(hostname):
  host=hostname.strip().rstrip('.').lower()
  if not host:return False
- if host=='localhost' or host.endswith(('.local','.lan','.home.arpa','.internal')) or '.' not in host:return True
  try:ip=ipaddress.ip_address(host.split('%',1)[0])
- except ValueError:return False
- return ip.is_loopback or ip.is_private or ip.is_link_local
+ except ValueError:
+  return host=='localhost' or host.endswith('.local')
+ return _is_local_ip(ip)
 
 def validate_base_url(value):
- if not isinstance(value,str) or not 1<=len(value.strip())<=2048 or any(ord(c)<32 or c.isspace() for c in value.strip()):raise ValueError('Nieprawidłowy adres lokalnego serwera LLM.')
- value=value.strip()
+ if not isinstance(value,str) or not 1<=len(value)<=2048 or value!=value.strip() or any(ord(c)<32 or c.isspace() for c in value):raise ValueError('Nieprawidłowy adres lokalnego serwera LLM.')
  try:
   parsed=urlsplit(value)
   port=parsed.port
  except ValueError:raise ValueError('Nieprawidłowy adres lokalnego serwera LLM.') from None
- if parsed.scheme not in ('http','https') or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:raise ValueError('Podaj poprawny adres HTTP(S) lokalnego serwera LLM.')
+ if parsed.scheme not in ('http','https') or not parsed.hostname or '@' in parsed.netloc or parsed.netloc.endswith(':') or parsed.username or parsed.password or parsed.query or parsed.fragment:raise ValueError('Podaj poprawny adres HTTP(S) lokalnego serwera LLM.')
  if port is not None and not 1<=port<=65535:raise ValueError('Nieprawidłowy adres lokalnego serwera LLM.')
  if not _is_local_hostname(parsed.hostname):raise ValueError('Lokalny serwer LLM musi działać w sieci lokalnej lub na localhost.')
  return value.rstrip('/')
 
-def base_url_origin(value):
- parsed=urlsplit(validate_base_url(value))
- host=parsed.hostname.lower()
- port=parsed.port or (443 if parsed.scheme=='https' else 80)
- return f'{parsed.scheme}://{host}:{port}'
+def verify_local_endpoint(value):
+ normalized=validate_base_url(value)
+ host=urlsplit(normalized).hostname.strip().rstrip('.').lower()
+ try:
+  if _is_local_ip(ipaddress.ip_address(host.split('%',1)[0])):return normalized
+ except ValueError:
+  pass
+ try:infos=socket.getaddrinfo(host,None)
+ except OSError:return normalized
+ for info in infos:
+  try:ip=ipaddress.ip_address(info[4][0].split('%',1)[0])
+  except ValueError:raise ValueError('Lokalny serwer LLM musi działać w sieci lokalnej lub na localhost.') from None
+  if not _is_local_ip(ip):raise ValueError('Lokalny serwer LLM musi działać w sieci lokalnej lub na localhost.')
+ return normalized
+
+def _env_local_base_url():
+ raw=os.environ.get('LOCAL_LLM_BASE_URL',DEFAULT_LOCAL_BASE_URL)
+ try:return validate_base_url(raw)
+ except ValueError:return ''
 
 def credentials(root,backend=None,base_url=None):
  backend=backend or config(root)['backend'];provider=api_provider(backend)
@@ -61,14 +77,13 @@ def credentials(root,backend=None,base_url=None):
  if provider=='local':
   configured_url=config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL)
   target_url=base_url or configured_url
-  try:target_origin=base_url_origin(target_url)
+  try:normalized_target=validate_base_url(target_url)
   except ValueError:return ''
   saved_key=stored.get(credential_name(provider),'')
-  saved_origin=stored.get('local_api_key_origin','')
-  if saved_key and saved_origin==target_origin:return saved_key
-  try:configured_origin=base_url_origin(configured_url)
-  except ValueError:configured_origin=''
-  if target_origin==configured_origin:return os.environ.get('LOCAL_LLM_API_KEY','')
+  saved_url=stored.get('local_api_key_base_url','')
+  if saved_key and saved_url==normalized_target:return saved_key
+  env_key=os.environ.get('LOCAL_LLM_API_KEY','')
+  if env_key and normalized_target==_env_local_base_url():return env_key
   return ''
  env_name='DEEPSEEK_API_KEY' if provider=='deepseek' else 'OPENAI_API_KEY'
  return stored.get(credential_name(provider)) or os.environ.get(env_name,'')
@@ -133,7 +148,7 @@ def public_state(root):
   from api_provider_errors import last_error
   saved_for_provider=bool(stored.get(credential_name(provider)))
   if provider=='local' and saved_for_provider:
-   try:saved_for_provider=stored.get('local_api_key_origin')==base_url_origin(profile.get('base_url',DEFAULT_LOCAL_BASE_URL))
+   try:saved_for_provider=stored.get('local_api_key_base_url')==validate_base_url(profile.get('base_url',DEFAULT_LOCAL_BASE_URL))
    except ValueError:saved_for_provider=False
   profiles[provider]={**profile,'last_error':last_error(root,provider),'api_key_saved':saved_for_provider,'api_key_configured':bool(key),'api_key_source':'file' if saved_for_provider else 'environment' if key else None,'connection_check':connection_check(root,profile,key,connection)}
  revision=_fingerprint({'config':options,'providers':{k:config(root,k) for k in API_DEFAULTS},'secret':stored,'environment_keys':environment_keys,'connection':connection,'cli_model':cli_model(root)})
@@ -188,13 +203,13 @@ def save(root,data):
   name=credential_name(provider)
   if data.get('clear_api_key'):
    stored.pop(name,None)
-   if provider=='local':stored.pop('local_api_key_origin',None)
+   if provider=='local':stored.pop('local_api_key_base_url',None);stored.pop('local_api_key_origin',None)
   if provider=='local':
-   target_origin=base_url_origin(proposed['base_url'])
+   target_url=proposed['base_url']
    if data.get('api_key'):
-    stored[name]=data['api_key'];stored['local_api_key_origin']=target_origin
-   elif stored.get('local_api_key_origin')!=target_origin:
-    stored.pop(name,None);stored.pop('local_api_key_origin',None)
+    stored[name]=data['api_key'];stored['local_api_key_base_url']=target_url;stored.pop('local_api_key_origin',None)
+   elif stored.get('local_api_key_base_url')!=target_url:
+    stored.pop(name,None);stored.pop('local_api_key_base_url',None);stored.pop('local_api_key_origin',None)
   elif data.get('api_key'):
    if not data['api_key'].startswith('sk-') or len(data['api_key'])<20:raise ValueError('Nieprawidłowy format klucza API.')
    stored[name]=data['api_key']
@@ -207,10 +222,9 @@ def save(root,data):
    if not stored.get('mcp_url'):raise ValueError('Podaj adres MCP razem z tokenem.')
    stored['mcp_token']=data['mcp_token']
   if provider=='local':
-   target_origin=base_url_origin(proposed['base_url'])
-   try:prev_origin=base_url_origin(config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL))
-   except ValueError:prev_origin=''
-   key=stored.get(name,'') if stored.get('local_api_key_origin')==target_origin else (os.environ.get('LOCAL_LLM_API_KEY','') if target_origin==prev_origin else '')
+   target_url=proposed['base_url']
+   env_key=os.environ.get('LOCAL_LLM_API_KEY','')
+   key=stored.get(name,'') if stored.get('local_api_key_base_url')==target_url else (env_key if env_key and target_url==_env_local_base_url() else '')
   else:
    env_name='DEEPSEEK_API_KEY' if provider=='deepseek' else 'OPENAI_API_KEY'
    key=stored.get(name) or os.environ.get(env_name,'')
@@ -246,7 +260,7 @@ def delete_key(root,data):
   stored=secret(root);name=credential_name(data['provider'])
   if not stored.get(name):raise ValueError('Brak zapisanego klucza API do usunięcia.')
   stored.pop(name)
-  if data['provider']=='local':stored.pop('local_api_key_origin',None)
+  if data['provider']=='local':stored.pop('local_api_key_base_url',None);stored.pop('local_api_key_origin',None)
   _write(secret_path(root),stored,private=True)
   check_path(root,data['provider']).unlink(missing_ok=True)
  return public_state(root)

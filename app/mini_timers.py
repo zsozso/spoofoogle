@@ -130,7 +130,7 @@ def _parse_builtin(text,language=None,duration_parser=None):
  from timer_language_commands import parse as foreign_command
  foreign=foreign_command(text,language=language,duration_parser=duration_parser) if language!='pl' else None
  if foreign:return foreign
- if language=='en':return None
+ if language in ('en','hu'):return None
  text=normalize(text)
  # Observed ASR splits: preserve the requested time, only repair timer tokens.
  text=re.sub(r'\bta imerna\b','taimer na',text)

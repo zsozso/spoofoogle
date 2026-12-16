@@ -70,9 +70,14 @@ class HungarianAndLocalLLMTests(unittest.TestCase):
             'ftp://127.0.0.1:11434/v1',
             'https://evil.example.com/v1',
             'http://1.1.1.1:11434/v1',
+            'http://[2001:4860:4860::8888]/v1',
             'http://127.0.0.1:99999/v1',
             'http://127.0.0.1:11434/v1?token=secret',
             'http://user:pass@127.0.0.1:11434/v1',
+            'http://@localhost/v1',
+            'http://localhost:/v1',
+            ' http://localhost:11434/v1 ',
+            'http://myhost.lan:11434/v1',
         )
         for bad in bad_urls:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -112,8 +117,11 @@ class HungarianAndLocalLLMTests(unittest.TestCase):
                 'api_key': 'secret-server-a-token',
             })
             self.assertEqual(settings.credentials(self.root, 'local', base_url=url_a), 'secret-server-a-token')
+            self.assertEqual(settings.credentials(self.root, 'local', base_url=url_a + '/other'), '')
             self.assertEqual(settings.credentials(self.root, 'local', base_url=url_b), '')
 
+            with patch.dict('os.environ', {'LOCAL_LLM_API_KEY': 'env-default-key'}):
+                self.assertEqual(settings.credentials(self.root, 'local', base_url=url_b), '')
             saved_b = settings.save(self.root, {
                 'expected_revision': saved_a['revision'],
                 'backend': 'local',
@@ -186,6 +194,7 @@ class HungarianAndLocalLLMTests(unittest.TestCase):
         (self.root / 'speech_preferences.json').write_text(json.dumps({'whisper_language': 'hu', 'speech_language': 'hu', 'piper_voice': 'hu_HU-anna-medium'}), encoding='utf-8')
         self.assertEqual(mini_timers.parse('állíts be egy időzítőt öt percre tea néven', self.root), ('create', {'seconds': 300, 'name': 'tea'}))
         self.assertEqual(mini_timers.parse('állíts be egy időzítőt', self.root), ('invalid', {}))
+        self.assertIsNone(mini_timers.parse('anuluj timer', self.root))
 
     def test_local_last_error_is_scoped_to_base_url(self):
         (self.root / 'assistant_backend.json').write_text(json.dumps({'backend': 'local', 'local': {'base_url': 'http://192.168.1.50:11434/v1', 'model': 'qwen3:4b'}}), encoding='utf-8')

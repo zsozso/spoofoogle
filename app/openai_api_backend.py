@@ -3,7 +3,7 @@ from assistant_presentation import local_time,clock_context
 import asyncio,concurrent.futures,datetime,hashlib,json,logging,queue,re,threading,time
 from contextlib import AsyncExitStack
 from pathlib import Path
-from ai_backend_settings import config,credentials,mcp_connection,optional_mcp_connection,api_provider,DEFAULT_LOCAL_BASE_URL,connection_check_fingerprint,validate_base_url
+from ai_backend_settings import config,credentials,mcp_connection,optional_mcp_connection,api_provider,DEFAULT_LOCAL_BASE_URL,connection_check_fingerprint,validate_base_url,verify_local_endpoint
 
 ROOT=Path(__file__).resolve().parent
 CORE_TOOLS=('ha_search','ha_get_state','ha_call_service','ha_list_floors_areas','ha_get_skill_guide')
@@ -195,33 +195,35 @@ async def run_turn_chat(client,session,available,options,instructions,messages,p
   if not choices:raise RuntimeError('Incomplete API response')
   finish_reason=getattr(choices[0],'finish_reason',None)
   if finish_reason=='content_filter':raise RuntimeError('Filtered API response')
+  if finish_reason=='length':raise RuntimeError('Incomplete API response')
   message=choices[0].message
   calls=getattr(message,'tool_calls',None) or []
-  if finish_reason=='length' and calls:raise RuntimeError('Truncated tool call response')
   if not calls:
-   raw_content=getattr(message,'content','') or ''
-   if finish_reason=='length' and re.search(r'<think>(?!.*</think>)',raw_content,flags=re.I|re.S):raise RuntimeError('Incomplete API response')
-   text=strip_thinking(raw_content)
+   text=strip_thinking(getattr(message,'content','') or '')
    if not text or len(text)>12000:raise RuntimeError('Invalid API answer')
    return text
+  if stats['tool_calls']+len(calls)>12:raise RuntimeError('Tool budget exceeded')
+  parsed_calls=[]
+  from jsonschema import validate
+  for call in calls:
+   args=json.loads(call.function.arguments or '{}')
+   if not isinstance(args,dict):raise ValueError('Invalid tool arguments')
+   if call.function.name!='ha_discover_tools':
+    if call.function.name not in active:raise ValueError('Tool not enabled')
+    validate(args,by_name[call.function.name].inputSchema)
+   parsed_calls.append((call,args))
   assistant_msg={'role':'assistant','content':getattr(message,'content',None) or '','tool_calls':[
    {'id':call.id,'type':'function','function':{'name':call.function.name,'arguments':call.function.arguments}} for call in calls
   ]}
   chat_messages.append(assistant_msg)
-  for call in calls:
+  for call,args in parsed_calls:
    cancelled()
    stats['tool_calls']+=1
-   if stats['tool_calls']>12:raise RuntimeError('Tool budget exceeded')
-   args=json.loads(call.function.arguments or '{}')
-   if not isinstance(args,dict):raise ValueError('Invalid tool arguments')
    if call.function.name=='ha_discover_tools':
     found=discover(available,args.get('query',''));active.update(tool.name for tool in found)
     output=json.dumps({'available_tools':[{'name':tool.name,'description':(tool.description or '')[:220]} for tool in available]} if not args.get('query') else {'enabled_tools':[tool.name for tool in found]},ensure_ascii=False)
    else:
-    if call.function.name not in active:raise ValueError('Tool not enabled')
     tool=by_name[call.function.name]
-    from jsonschema import validate
-    validate(args,tool.inputSchema)
     read_only=getattr(getattr(tool,'annotations',None),'readOnlyHint',False) is True
     signature=call.function.name+'|'+json.dumps(args,sort_keys=True,separators=(',',':'))
     if not read_only and signature in executed:output=executed[signature]
@@ -363,10 +365,11 @@ def answer(question,history=None,backend=None):
 
 def check_connection(root,options=None,key=None,connection=None):
  options=options or config(root);provider=api_provider(options.get('backend'))
- base_url=validate_base_url(options.get('base_url',DEFAULT_LOCAL_BASE_URL)) if provider=='local' else None
+ base_url=verify_local_endpoint(options.get('base_url',DEFAULT_LOCAL_BASE_URL)) if provider=='local' else None
  if key is None:key=credentials(root,provider,base_url=base_url) if provider=='local' else credentials(root,provider)
  connection=connection or optional_mcp_connection(root)
  if provider!='local' and not key:raise ValueError('Podaj klucz API wybranego dostawcy w panelu.')
+ saved_local_url=validate_base_url(config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL)) if provider=='local' else None
  async def check():
   from openai import AsyncOpenAI
   import httpx
@@ -387,13 +390,13 @@ def check_connection(root,options=None,key=None,connection=None):
  try:
   result=asyncio.run(check())
   from api_provider_errors import record
-  if provider!='local' or base_url==validate_base_url(config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL)):
+  if provider!='local' or base_url==saved_local_url:
    record(root,provider,expected_key=key)
   return result
  except ImportError:raise ValueError('Brak bibliotek OpenAI API lub MCP na serwerze.') from None
  except (Exception,asyncio.CancelledError) as error:
   from api_provider_errors import message as provider_message,record,classify
-  if key==credentials(root,provider):record(root,provider,classify(error,provider),expected_key=key)
+  if key==credentials(root,provider) and (provider!='local' or base_url==saved_local_url):record(root,provider,classify(error,provider),expected_key=key)
   message=provider_message(error,provider)
   raise ValueError(message) from None
 

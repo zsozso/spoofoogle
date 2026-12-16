@@ -96,13 +96,13 @@
   },
   {
     "path": "app/ai_backend_settings.py",
-    "bytes": 14884,
-    "sha256": "2ecec949b2604c5e351b6d0913da403da61c5e885212cc03b6f7b917d00af8e4"
+    "bytes": 15495,
+    "sha256": "8c20577c7489bdf1a1be8a9babb6a8b54603b7c6a05e15ee6ec6a934b3e8b8d7"
   },
   {
     "path": "app/api_model_catalog.py",
-    "bytes": 4335,
-    "sha256": "c0642ad755bcbf4f3f251ef18a7b37f221df767ab40797ec5fef5ce361af8650"
+    "bytes": 4713,
+    "sha256": "2643c125f4bf1c787b2cf7c288fde42b915a480358f28641d73a62068aa47292"
   },
   {
     "path": "app/api_provider_errors.py",
@@ -581,8 +581,8 @@
   },
   {
     "path": "app/mini_timers.py",
-    "bytes": 20886,
-    "sha256": "2772d509e2b7c4aabc4555655db8b5e744fa03aa920bc27d8bf23e32515c0c3d"
+    "bytes": 20895,
+    "sha256": "74bed10b6737db374c2cd4039c504a12d8f358d032c62e5d17e120e44245ddc3"
   },
   {
     "path": "app/music_intents.py",
@@ -626,8 +626,8 @@
   },
   {
     "path": "app/openai_api_backend.py",
-    "bytes": 23074,
-    "sha256": "85de193b6e3c90b65c89b14b1a466402a59409e9a58ebc3d8806917bb1b62216"
+    "bytes": 23196,
+    "sha256": "d95e8924164b17042963d43b3f91787b65e5bffe9c60ddbbb352a63880b8e347"
   },
   {
     "path": "app/orphan_connection_recovery.py",
@@ -646,8 +646,8 @@
   },
   {
     "path": "app/panel/app.js",
-    "bytes": 162323,
-    "sha256": "f918dbb1e78a46cc43f35d0b736c71831f29057791da0491ad93f168cab71e62"
+    "bytes": 162698,
+    "sha256": "b1dcf0890522623bc85309643144a83e6cdcd61c257b18e6a1ef1152dd4a0ca3"
   },
   {
     "path": "app/panel/favicon.svg",
@@ -1636,8 +1636,8 @@
   },
   {
     "path": "tests/test_local_llm_and_hu.py",
-    "bytes": 13239,
-    "sha256": "df828ba6b88f28f7a662b948ae971ddf0a1cb4af2c93b99c9c998137b41a94cd"
+    "bytes": 13798,
+    "sha256": "a4d69a4acb979b2ced3e68ba5a3f2b18fe6d0dc58106c7760470654496590830"
   },
   {
     "path": "tests/test_local_music.py",
