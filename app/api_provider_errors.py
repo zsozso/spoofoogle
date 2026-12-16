@@ -53,8 +53,9 @@ def message(error,provider='openai',language='pl',action_started=False):
 
 
 def _identity(root,provider):
- from ai_backend_settings import credentials
- return hashlib.sha256((provider+'|'+credentials(root,provider)).encode()).hexdigest()
+ from ai_backend_settings import credentials,config,DEFAULT_LOCAL_BASE_URL
+ extra='|'+config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL).rstrip('/') if provider=='local' else ''
+ return hashlib.sha256((provider+extra+'|'+credentials(root,provider)).encode()).hexdigest()
 
 def _path(root,provider):
  from ai_backend_settings import shared_root

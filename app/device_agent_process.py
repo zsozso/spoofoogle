@@ -67,12 +67,9 @@ def main():
  def send(message):
   with write_lock:print(json.dumps(message),flush=True)
  from egress_policy import EgressPolicy
- from urllib.parse import urlsplit
- backend_data=json.loads((root/'assistant_backend.json').read_text())
- backend=backend_data.get('backend','codex')
- local_host=urlsplit(backend_data.get('local',{}).get('base_url','http://127.0.0.1:11434/v1')).hostname or 'localhost'
+ backend=json.loads((root/'assistant_backend.json').read_text()).get('backend','codex')
  from network_environment import load as load_network
- EgressPolicy(lan=load_network(root)['subnet'],api_host={'codex':'localhost','openai':'api.openai.com','deepseek':'api.deepseek.com','local':local_host}[backend],extra_api_hosts=('api.openai.com','api.deepseek.com',local_host)).install()
+ EgressPolicy(lan=load_network(root)['subnet'],api_host={'codex':'localhost','openai':'api.openai.com','deepseek':'api.deepseek.com','local':'localhost'}[backend],extra_api_hosts=('api.openai.com','api.deepseek.com')).install()
  from native_engine import Engine
  engine=Engine()
  send({'type':'ready'})

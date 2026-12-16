@@ -1573,5 +1573,8 @@
   "HA jest opcjonalny. Klucze i modele OpenAI, DeepSeek oraz Local LLM są zapisywane osobno.": "HA is optional. OpenAI, DeepSeek, and Local LLM keys and models are saved separately.",
   "Opcjonalny dla lokalnego serwera": "Optional for a local server",
   "Klucz API nie jest wymagany dla lokalnego serwera.": "An API key is not required for a local server.",
-  "Local LLM używa lokalnego endpointu Chat Completions (/v1/chat/completions) z obsługą narzędzi MCP.": "Local LLM uses the local Chat Completions endpoint (/v1/chat/completions) with MCP tool support."
+  "Local LLM używa lokalnego endpointu Chat Completions (/v1/chat/completions) z obsługą narzędzi MCP.": "Local LLM uses the local Chat Completions endpoint (/v1/chat/completions) with MCP tool support.",
+  "Lokalny serwer LLM musi działać w sieci lokalnej lub na localhost.": "The local LLM server must run on the local network or localhost.",
+  "Lokalny serwer LLM działa w sieci lokalnej i nie ma konta rozliczeniowego ani limitów chmurowych.": "A local LLM server runs on your local network and has no cloud billing account or quota.",
+  "Effort (nieużywane przez Local LLM)": "Effort (unused by Local LLM)"
 }

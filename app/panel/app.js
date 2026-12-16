@@ -517,6 +517,7 @@ function aiAccountUsageContent(provider){
  const cached=accountUsageCache[provider],value=cached?.revision===state.ai_backend?.revision?cached:null,loading=accountUsageBusy.has(provider),number=value=>Number(value).toLocaleString(window.SpoofoogleI18n.locale,{maximumFractionDigits:6});
  let content='';
  if(provider==='openai')content=uiH`<p>Zwykły klucz OpenAI API nie udostępnia tu salda. Koszty organizacji wymagają osobnego klucza administracyjnego.</p><a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener noreferrer">Rozliczenia OpenAI ↗</a>`;
+ else if(provider==='local')content=uiH`<p class="muted">Lokalny serwer LLM działa w sieci lokalnej i nie ma konta rozliczeniowego ani limitów chmurowych.</p>`;
  else if(value?.status==='ok'){
   if(provider==='deepseek')content=uiH`<p>${value.balances.map(balance=>uiH`<strong>${esc(balance.total_balance)} ${esc(balance.currency)}</strong>`).join(' · ')} · ${value.available?uiT('Środki dostępne'):uiT('Brak dostępnych środków')}</p><p class="muted">Saldo konta DeepSeek. Dostawca nie zwraca tu kosztów dziennych ani tygodniowych.</p>`;
   else{
@@ -529,7 +530,7 @@ function aiAccountUsageContent(provider){
  else if(value?.error_code)content=uiH`<p><strong>${esc(apiIssue(value.error_code).label)}</strong> · ${esc(apiIssue(value.error_code).message)}</p>`;
  else if(value)content=uiH`<p>Nie udało się odczytać salda lub limitów. Sprawdź logowanie, klucz i wersję Codex CLI.</p>`;
  else content=uiH`<p class="muted">Odczyt dotyczy zapisanego konta dostawcy. Nie wykonuje pytania AI ani poleceń HA.</p>`;
- return uiH`<h3>Saldo i limity</h3>${content}${provider!=='openai'?uiH`<div class="voice-actions"><button type="button" class="button secondary" data-account-usage ${loading?'disabled':''}>${loading?uiT('Odczytywanie…'):uiT('Odśwież saldo / limity')}</button></div>`:''}`;
+ return uiH`<h3>Saldo i limity</h3>${content}${!['openai','local'].includes(provider)?uiH`<div class="voice-actions"><button type="button" class="button secondary" data-account-usage ${loading?'disabled':''}>${loading?uiT('Odczytywanie…'):uiT('Odśwież saldo / limity')}</button></div>`:''}`;
 }
 $('#main').addEventListener('click',async event=>{
  if(!event.target.closest('[data-account-usage]'))return;
@@ -541,6 +542,10 @@ $('#main').addEventListener('click',async event=>{
 });
 
 let apiModelCatalog=null,apiModelsRevision=null,apiModelsLoading=false,apiModelsProvider=null;
+
+function apiModelsRevisionKey(provider,baseUrl=''){
+ return provider+':'+(provider==='local'?baseUrl:'')+':'+(state.ai_backend?.revision||'');
+}
 
 function apiProfile(provider){const b=state.ai_backend||{};return b.providers?.[provider]||{...b,backend:provider,model:provider==='deepseek'?'deepseek-flash':provider==='local'?'qwen3:4b':b.model,base_url:provider==='local'?'http://127.0.0.1:11434/v1':undefined,api_key_configured:provider==='openai'?b.api_key_configured:false};}
 function apiModelOptions(b,chosen=b.model){
@@ -593,21 +598,23 @@ function syncAiProviderFields(){
  const remove=$('[data-delete-api-key]');if(remove)remove.disabled=!(profile.api_key_saved??profile.api_key_source==='file');
  setStableText($('#api-key-delete-note'),profile.api_key_source==='environment'?uiT('Klucz ze środowiska serwera — nie można usunąć go z panelu.'):'');
  setStableText($('#api-provider-note'),chosen==='deepseek'?uiT('DeepSeek: Niski wyłącza rozumowanie, Średni używa low, Wysoki używa high. Wyszukiwanie WWW nie jest dostępne w tej integracji.'):chosen==='local'?uiT('Local LLM używa lokalnego endpointu Chat Completions (/v1/chat/completions) z obsługą narzędzi MCP.'):uiT('Effort OpenAI API ustawisz w sekcji Odpowiedzi.'));
- const effortLabel=$('label[for="effort"]');if(effortLabel)setStableText(effortLabel,apiMode?(chosen==='deepseek'?'Effort DeepSeek API':chosen==='local'?'Effort Local LLM':'Effort OpenAI API'):'Effort Codex CLI');
+ const effortLabel=$('label[for="effort"]');if(effortLabel)setStableText(effortLabel,apiMode?(chosen==='deepseek'?'Effort DeepSeek API':chosen==='local'?'Effort (nieużywane przez Local LLM)':'Effort OpenAI API'):'Effort Codex CLI');
  if(!apiMode&&!cliModelsLoaded&&!cliModelsLoading)loadCliModels();
- const revision=chosen+':'+state.ai_backend?.revision;
+ const baseUrl=chosen==='local'?($('#local-base-url')?.value.trim()||profile.base_url||''):'';
+ const revision=apiModelsRevisionKey(chosen,baseUrl);
  if(apiMode&&(chosen==='local'||profile.api_key_configured)&&apiModelsRevision!==revision&&!apiModelsLoading)loadApiModels();
 }
 
 async function loadApiModels(){
  if(apiModelsLoading||!$('#api-model'))return;
- const val=$('#ai-provider')?.value,provider=['openai','deepseek','local'].includes(val)?val:'openai',profile=apiProfile(provider),key=$('#openai-api-key')?.value.trim()||'',baseUrl=provider==='local'?($('#local-base-url')?.value.trim()||profile.base_url||''):'',revision=provider+':'+baseUrl+':'+state.ai_backend?.revision;
+ const val=$('#ai-provider')?.value,provider=['openai','deepseek','local'].includes(val)?val:'openai',profile=apiProfile(provider),key=$('#openai-api-key')?.value.trim()||'',baseUrl=provider==='local'?($('#local-base-url')?.value.trim()||profile.base_url||''):'',revision=apiModelsRevisionKey(provider,baseUrl);
  if(provider!=='local'&&!key&&!profile.api_key_configured){$('#api-model-status').textContent=uiT('Wpisz klucz API i kliknij Odśwież modele. Klucz zostanie zapisany dopiero po zapisaniu backendu.');return;}
  apiModelsLoading=true;$('#api-model-status').textContent=uiT('Pobieranie modeli dostępnych dla klucza…');
  try{
   const result=await api('/api/ai/models',{provider,...(key?{api_key:key}:{}),...(baseUrl?{base_url:baseUrl}:{})});
   if(!Array.isArray(result.models)||result.models.some(name=>typeof name!=='string'))throw Error(uiT('Nieprawidłowa lista modeli z backendu.'));
-  if(!$('#api-model')||$('#ai-provider').value!==provider||($('#openai-api-key')?.value.trim()||'')!==key)return;
+  const currentBaseUrl=provider==='local'?($('#local-base-url')?.value.trim()||profile.base_url||''):'';
+  if(!$('#api-model')||$('#ai-provider').value!==provider||($('#openai-api-key')?.value.trim()||'')!==key||currentBaseUrl!==baseUrl)return;
   apiModelCatalog=result.models;apiModelsRevision=revision;apiModelsProvider=provider;
   const select=$('#api-model'),chosen=select.value||profile.model;
   select.innerHTML=apiModelOptions(profile,chosen);

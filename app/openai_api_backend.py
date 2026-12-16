@@ -3,7 +3,7 @@ from assistant_presentation import local_time,clock_context
 import asyncio,concurrent.futures,datetime,hashlib,json,logging,queue,re,threading,time
 from contextlib import AsyncExitStack
 from pathlib import Path
-from ai_backend_settings import config,credentials,mcp_connection,optional_mcp_connection,api_provider,DEFAULT_LOCAL_BASE_URL,connection_check_fingerprint
+from ai_backend_settings import config,credentials,mcp_connection,optional_mcp_connection,api_provider,DEFAULT_LOCAL_BASE_URL,connection_check_fingerprint,validate_base_url
 
 ROOT=Path(__file__).resolve().parent
 CORE_TOOLS=('ha_search','ha_get_state','ha_call_service','ha_list_floors_areas','ha_get_skill_guide')
@@ -17,7 +17,9 @@ def client_options(backend,base_url=None):
 
 def strip_thinking(text):
  if not isinstance(text,str):return ''
- return re.sub(r'<think>.*?</think>','',text,flags=re.I|re.S).strip()
+ cleaned=re.sub(r'<think>.*?</think>','',text,flags=re.I|re.S)
+ cleaned=re.sub(r'<think>.*$','',cleaned,flags=re.I|re.S)
+ return cleaned.strip()
 
 def chat_function_tool(tool):
  if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}',tool.name):raise ValueError('Unsupported MCP tool name')
@@ -191,10 +193,15 @@ async def run_turn_chat(client,session,available,options,instructions,messages,p
    stats['output_tokens']+=getattr(usage,'completion_tokens',0) or 0
   choices=getattr(response,'choices',None) or []
   if not choices:raise RuntimeError('Incomplete API response')
+  finish_reason=getattr(choices[0],'finish_reason',None)
+  if finish_reason=='content_filter':raise RuntimeError('Filtered API response')
   message=choices[0].message
   calls=getattr(message,'tool_calls',None) or []
+  if finish_reason=='length' and calls:raise RuntimeError('Truncated tool call response')
   if not calls:
-   text=strip_thinking(getattr(message,'content','') or '')
+   raw_content=getattr(message,'content','') or ''
+   if finish_reason=='length' and re.search(r'<think>(?!.*</think>)',raw_content,flags=re.I|re.S):raise RuntimeError('Incomplete API response')
+   text=strip_thinking(raw_content)
    if not text or len(text)>12000:raise RuntimeError('Invalid API answer')
    return text
   assistant_msg={'role':'assistant','content':getattr(message,'content',None) or '','tool_calls':[
@@ -318,8 +325,10 @@ class Runtime:
 
 def runtime(root,backend=None):
  global _runtime
- options=config(root,backend);provider=api_provider(options['backend']);key=credentials(root,provider);connection=optional_mcp_connection(root)
- base_url=options.get('base_url') if provider=='local' else None
+ options=config(root,backend);provider=api_provider(options['backend'])
+ base_url=validate_base_url(options.get('base_url',DEFAULT_LOCAL_BASE_URL)) if provider=='local' else None
+ key=credentials(root,provider,base_url=base_url) if provider=='local' else credentials(root,provider)
+ connection=optional_mcp_connection(root)
  if provider!='local' and not key:raise ValueError('Selected provider API key missing')
  identity=hashlib.sha256(json.dumps([provider,base_url,key,connection],sort_keys=True).encode()).hexdigest()
  with _lock:
@@ -349,12 +358,15 @@ def answer(question,history=None,backend=None):
   return localized_error(ROOT,error,stats['action_started'],options['backend'])
  finally:
   from privacy import metric
-  metric(ROOT,'codex',{**{k:v for k,v in stats.items() if k!='action_started'},'backend':api_provider(options['backend']),'model':options['model'],'transport':'responses_local_mcp','elapsed_seconds':round(time.monotonic()-started,3),'success':success})
+  transport='chat_completions_local_mcp' if api_provider(options['backend'])=='local' else 'responses_local_mcp'
+  metric(ROOT,'codex',{**{k:v for k,v in stats.items() if k!='action_started'},'backend':api_provider(options['backend']),'model':options['model'],'transport':transport,'elapsed_seconds':round(time.monotonic()-started,3),'success':success})
 
 def check_connection(root,options=None,key=None,connection=None):
- options=options or config(root);provider=api_provider(options.get('backend'));key=key if key is not None else credentials(root,provider);connection=connection or optional_mcp_connection(root)
+ options=options or config(root);provider=api_provider(options.get('backend'))
+ base_url=validate_base_url(options.get('base_url',DEFAULT_LOCAL_BASE_URL)) if provider=='local' else None
+ if key is None:key=credentials(root,provider,base_url=base_url) if provider=='local' else credentials(root,provider)
+ connection=connection or optional_mcp_connection(root)
  if provider!='local' and not key:raise ValueError('Podaj klucz API wybranego dostawcy w panelu.')
- base_url=options.get('base_url',DEFAULT_LOCAL_BASE_URL) if provider=='local' else None
  async def check():
   from openai import AsyncOpenAI
   import httpx
@@ -365,13 +377,19 @@ def check_connection(root,options=None,key=None,connection=None):
     if provider in ('deepseek','local'):
      page=await client.models.list()
      model_ids={model.id for model in page.data}
-     if model_ids and options['model'] not in model_ids:raise ValueError('Model unavailable')
+     if options['model'] not in model_ids:raise ValueError('Model unavailable')
     else:await client.models.retrieve(options['model'])
     tools=[]
     if connection:_,tools=await connect_mcp(stack,connection)
-    fingerprint=connection_check_fingerprint(options,key,connection or {})
+    normalized_options={**options,'base_url':base_url} if provider=='local' else options
+    fingerprint=connection_check_fingerprint(normalized_options,key,connection or {})
     return {'ok':True,'checked_at':time.time(),'model':options['model'],'mcp_tools':len(tools),'read_only_test':True,'provider':provider,'fingerprint':fingerprint}
- try:return asyncio.run(check())
+ try:
+  result=asyncio.run(check())
+  from api_provider_errors import record
+  if provider!='local' or base_url==validate_base_url(config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL)):
+   record(root,provider,expected_key=key)
+  return result
  except ImportError:raise ValueError('Brak bibliotek OpenAI API lub MCP na serwerze.') from None
  except (Exception,asyncio.CancelledError) as error:
   from api_provider_errors import message as provider_message,record,classify

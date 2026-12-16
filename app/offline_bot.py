@@ -41,18 +41,15 @@ def main():
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(threadName)s %(message)s',
                         handlers=[log_handler(ROOT,'assistant.log')])
     # Installed before constructing Whisper/Cast or resolving any external name.
-    from urllib.parse import urlsplit
     backend_file=ROOT/'assistant_backend.json'
-    backend_data=json.loads(backend_file.read_text(encoding='utf-8-sig')) if backend_file.exists() else {}
-    ai_backend=backend_data.get('backend','deepseek')
+    ai_backend=json.loads(backend_file.read_text(encoding='utf-8-sig')).get('backend','deepseek') if backend_file.exists() else 'deepseek'
     if ai_backend not in ('codex','deepseek','openai','local'):
         raise ValueError('Unknown AI backend')
-    local_host=urlsplit(backend_data.get('local',{}).get('base_url','http://127.0.0.1:11434/v1')).hostname or 'localhost'
     # The separate Codex process owns its OpenAI/MCP/web connections. The Mini
     # transport process itself needs LAN only when using this backend.
     from network_environment import load as load_network
     network=load_network(ROOT,require_legacy=True)
-    policy = EgressPolicy(lan=network['subnet'],api_host={'codex':'localhost','openai':'api.openai.com','deepseek':'api.deepseek.com','local':local_host}[ai_backend],extra_api_hosts=('api.openai.com','api.deepseek.com',local_host))
+    policy = EgressPolicy(lan=network['subnet'],api_host={'codex':'localhost','openai':'api.openai.com','deepseek':'api.deepseek.com','local':'localhost'}[ai_backend],extra_api_hosts=('api.openai.com','api.deepseek.com'))
     policy.install()
     header = (SOURCE / 'mic_flac_header.bin').read_bytes()
     if args.playback == 'native':

@@ -164,11 +164,11 @@ def parse(text,root=None):
  for action in ('timer_cancel_all','timer_list','timer_silence'):
   if normalized in {normalize(p) for p in current['phrases'][action]}:return action.removeprefix('timer_'),{}
  custom=timer_alias(text,current)
- if custom:return custom
- if not current['use_defaults'] or current['base_language'] not in ('pl','en'):return None
+ if custom and not (custom[0]=='invalid' and current['use_defaults'] and current['base_language']=='hu'):return custom
+ if not current['use_defaults'] or current['base_language'] not in ('pl','en','hu'):return custom
  value=_parse_builtin(text,language=current['base_language'],duration_parser=lambda tail:profile_duration(tail,current))
- if value and 'timer_'+('create' if value[0] in ('invalid','clarify') else value[0]) in current['replace_actions']:return None
- return value if value and value[0] in ('create','cancel','invalid','clarify') else None
+ if value and 'timer_'+('create' if value[0] in ('invalid','clarify') else value[0]) in current['replace_actions']:return custom
+ return value if value and value[0] in ('create','cancel','invalid','clarify') else custom
 
 def command_for(text,root=ROOT,now=None):
  """Resolve a duration reply only after an explicit malformed timer command.

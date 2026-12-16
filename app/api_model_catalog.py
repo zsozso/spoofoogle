@@ -27,12 +27,13 @@ def _candidate(item,provider='openai'):
 def available_models(root,key=None,provider=None,base_url=None):
  provider=provider or api_provider(config(root)['backend'])
  if provider not in ('openai','deepseek','local'):raise ValueError('Nieprawidłowy dostawca API.')
- key=key if key is not None and key!='' else credentials(root,provider)
  resolved_url=None
  if provider=='local':
   resolved_url=validate_base_url(base_url or config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL))
+  key=key if key is not None and key!='' else credentials(root,provider,base_url=resolved_url)
   if key and (not isinstance(key,str) or len(key)>2048 or any(ord(c)<33 for c in key)):raise ValueError('Podaj poprawny klucz API wybranego dostawcy.')
  else:
+  key=key if key is not None and key!='' else credentials(root,provider)
   if not isinstance(key,str) or not key.startswith('sk-') or len(key)<20 or len(key)>2048 or any(ord(c)<33 for c in key):raise ValueError('Podaj poprawny klucz API wybranego dostawcy.')
  identity=hashlib.sha256((provider+'|'+(resolved_url or '')+'|'+key).encode()).hexdigest()
  with _models_lock:

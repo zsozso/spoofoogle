@@ -43,7 +43,7 @@ PATTERNS=(
 def parse(text,language=None,duration_parser=None):
  text=normalize(text)
  # Keep generic "stop" in the owner's due-only native path.
- for create,cancel,all_commands,list_commands in (PATTERNS[:1] if language=='en' else PATTERNS):
+ for create,cancel,all_commands,list_commands in (PATTERNS[:1] if language=='en' else PATTERNS[-1:] if language=='hu' else PATTERNS):
   if text in all_commands:return 'cancel_all',{}
   if text in list_commands:return 'list',{}
   match=re.fullmatch(create,text)

@@ -66,14 +66,133 @@ class HungarianAndLocalLLMTests(unittest.TestCase):
 
     def test_local_llm_rejects_invalid_base_url(self):
         initial = settings.public_state(self.root)
-        with self.assertRaises(ValueError):
-            settings.save(self.root, {
+        bad_urls = (
+            'ftp://127.0.0.1:11434/v1',
+            'https://evil.example.com/v1',
+            'http://1.1.1.1:11434/v1',
+            'http://127.0.0.1:99999/v1',
+            'http://127.0.0.1:11434/v1?token=secret',
+            'http://user:pass@127.0.0.1:11434/v1',
+        )
+        for bad in bad_urls:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                settings.save(self.root, {
+                    'expected_revision': initial['revision'],
+                    'backend': 'local',
+                    'api_provider': 'local',
+                    'base_url': bad,
+                    'model': 'qwen3:4b',
+                })
+
+    def test_local_api_key_is_bound_to_origin_and_never_leaks_to_new_host(self):
+        initial = settings.public_state(self.root)
+        url_a = 'http://192.168.1.50:11434/v1'
+        url_b = 'http://192.168.1.220:8003/v1'
+        seen_keys = []
+
+        def fake_check(root, options=None, key=None, connection=None):
+            seen_keys.append((options['base_url'], key))
+            return {
+                'ok': True,
+                'checked_at': 1234.0,
+                'model': options['model'],
+                'mcp_tools': 0,
+                'read_only_test': True,
+                'provider': 'local',
+                'fingerprint': settings.connection_check_fingerprint(options, key, connection or {}),
+            }
+
+        with patch.object(api_backend, 'check_connection', side_effect=fake_check):
+            saved_a = settings.save(self.root, {
                 'expected_revision': initial['revision'],
                 'backend': 'local',
                 'api_provider': 'local',
-                'base_url': 'ftp://127.0.0.1:11434/v1',
+                'base_url': url_a,
+                'model': 'qwen3:4b',
+                'api_key': 'secret-server-a-token',
+            })
+            self.assertEqual(settings.credentials(self.root, 'local', base_url=url_a), 'secret-server-a-token')
+            self.assertEqual(settings.credentials(self.root, 'local', base_url=url_b), '')
+
+            saved_b = settings.save(self.root, {
+                'expected_revision': saved_a['revision'],
+                'backend': 'local',
+                'api_provider': 'local',
+                'base_url': url_b,
                 'model': 'qwen3:4b',
             })
+        self.assertEqual(seen_keys, [(url_a, 'secret-server-a-token'), (url_b, '')])
+        self.assertFalse(saved_b['api_key_configured'])
+
+    def test_strip_thinking_and_truncated_responses_rejected(self):
+        self.assertEqual(api_backend.strip_thinking('<think>partial thought without closing tag'), '')
+
+        class TruncatedThinkingCompletions:
+            async def create(self, **kwargs):
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(
+                        finish_reason='length',
+                        message=SimpleNamespace(content='<think>still thinking...', tool_calls=None),
+                    )],
+                    usage=None,
+                )
+
+        stats = {'api_requests': 0, 'tool_calls': 0, 'input_tokens': 0, 'output_tokens': 0, 'cached_input_tokens': 0, 'mcp_seconds': 0.0, 'tools': [], 'action_started': False}
+        with self.assertRaises(RuntimeError):
+            asyncio.run(api_backend.run_turn_chat(
+                SimpleNamespace(chat=SimpleNamespace(completions=TruncatedThinkingCompletions())),
+                None,
+                [],
+                {'backend': 'local', 'model': 'qwen3:4b', 'base_url': 'http://127.0.0.1:11434/v1'},
+                'sys',
+                [{'role': 'user', 'content': 'Szia'}],
+                {'reasoning_effort': 'low'},
+                stats,
+            ))
+
+        called_mcp = []
+
+        class TruncatedToolCompletions:
+            async def create(self, **kwargs):
+                tc = SimpleNamespace(id='c1', function=SimpleNamespace(name='ha_call_service', arguments='{"domain":"light"'))
+                return SimpleNamespace(
+                    choices=[SimpleNamespace(
+                        finish_reason='length',
+                        message=SimpleNamespace(content='', tool_calls=[tc]),
+                    )],
+                    usage=None,
+                )
+
+        class TrapSession:
+            async def call_tool(self, name, args):
+                called_mcp.append((name, args))
+                raise AssertionError('Must not call MCP on truncated tool call')
+
+        with self.assertRaises(RuntimeError):
+            asyncio.run(api_backend.run_turn_chat(
+                SimpleNamespace(chat=SimpleNamespace(completions=TruncatedToolCompletions())),
+                TrapSession(),
+                [],
+                {'backend': 'local', 'model': 'qwen3:4b', 'base_url': 'http://127.0.0.1:11434/v1'},
+                'sys',
+                [{'role': 'user', 'content': 'Kapcsold fel'}],
+                {'reasoning_effort': 'low'},
+                stats,
+            ))
+        self.assertEqual(called_mcp, [])
+
+    def test_hungarian_natural_timer_word_order_and_missing_duration(self):
+        import mini_timers
+        (self.root / 'speech_preferences.json').write_text(json.dumps({'whisper_language': 'hu', 'speech_language': 'hu', 'piper_voice': 'hu_HU-anna-medium'}), encoding='utf-8')
+        self.assertEqual(mini_timers.parse('állíts be egy időzítőt öt percre tea néven', self.root), ('create', {'seconds': 300, 'name': 'tea'}))
+        self.assertEqual(mini_timers.parse('állíts be egy időzítőt', self.root), ('invalid', {}))
+
+    def test_local_last_error_is_scoped_to_base_url(self):
+        (self.root / 'assistant_backend.json').write_text(json.dumps({'backend': 'local', 'local': {'base_url': 'http://192.168.1.50:11434/v1', 'model': 'qwen3:4b'}}), encoding='utf-8')
+        provider_errors.record(self.root, 'local', {'error_code': 'timeout'})
+        self.assertEqual(provider_errors.last_error(self.root, 'local')['error_code'], 'timeout')
+        (self.root / 'assistant_backend.json').write_text(json.dumps({'backend': 'local', 'local': {'base_url': 'http://192.168.1.220:8003/v1', 'model': 'qwen3:4b'}}), encoding='utf-8')
+        self.assertIsNone(provider_errors.last_error(self.root, 'local'))
 
     def test_strip_thinking_and_run_turn_chat_with_mcp_tool(self):
         self.assertEqual(api_backend.strip_thinking('<think>internal reasoning</think>\nSzia!'), 'Szia!')
