@@ -140,6 +140,26 @@
       "timer_none_ringing": "Er gaat geen timer af.",
       "timers_cancelled": "Geannuleerde timers: {count}.",
       "timer_other_speaker": "Geen timer hier. Timer op: {owners}. Zeg annuleer de timer bij die luidspreker."
+    },
+    "hu": {
+      "response_timeout": "A válasz túl sokáig tartott. Ellenőrizd az eszköz állapotát, mielőtt újra próbálod.",
+      "repeat_unclear": "Kérlek, ismételd meg, nem értettem tisztán.",
+      "command_unrecognized": "Nem ismertem fel a parancsot vagy az eszközt. Kérlek, fogalmazz pontosabban.",
+      "ha_action_unconfirmed": "A Home Assistant nem erősítette meg a műveletet.",
+      "ha_action_partial": "A Home Assistant nem hajtotta végre a teljes kérést.",
+      "ha_action_done": "A Home Assistant művelet elkészült.",
+      "ha_no_spoken_response": "A Home Assistant nem adott hangos választ.",
+      "ha_action_uncertain": "Nem tudom megerősíteni a Home Assistant műveletet. Nem ismétlem meg automatikusan.",
+      "timer_stop_not_sent": "Nem küldtem leállítási parancsot. Mondd a töröld az időzítőt parancsot annál a hangszórónál, ahol fut.",
+      "timers_unavailable": "Az időzítők jelenleg nem elérhetők. Nem állítottam be időzítőt.",
+      "timer_cancel_unconfirmed": "leállítás elküldve, a hangszóró még nem erősítette meg",
+      "timer_elapsed": "lejárt az idő",
+      "timer_ringing": "cseng",
+      "timer_remaining_prefix": "hátravan ",
+      "timer_silenced": "Csengés elnémítva.",
+      "timer_none_ringing": "Egyetlen időzítő sem cseng.",
+      "timers_cancelled": "Törölt időzítők: {count}.",
+      "timer_other_speaker": "Itt nincs időzítő. Az időzítő itt fut: {owners}. Mondd a töröld az időzítőt parancsot annál a hangszórónál."
     }
   }
 }

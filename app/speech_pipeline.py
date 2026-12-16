@@ -94,6 +94,9 @@ def answer(question, history=None, retry_transcription=None):
     if backend=='openai':
         from openai_api_backend import answer as api_answer
         return api_answer(question,history=history)
+    if backend=='local':
+        from openai_api_backend import answer as api_answer
+        return api_answer(question,history=history,backend='local')
     if backend=='codex':
         from codex_backend import answer as codex_answer
         return codex_answer(question,history=history)

@@ -1,0 +1,68 @@
+{
+  "sentences": {
+    "language": "hu",
+    "intents": {
+      "HassMediaSearchAndPlay": {
+        "data": [
+          {
+            "sentences": [
+              "játssz {search_query} ezen a hangszórón",
+              "játszd le {search_query} ezen a hangszórón",
+              "játssz {search_query} itt",
+              "játszd le {search_query} itt"
+            ],
+            "slots": {
+              "media_class": "artist"
+            }
+          }
+        ]
+      }
+    },
+    "lists": {
+      "search_query": {
+        "wildcard": true
+      }
+    }
+  },
+  "responses": {
+    "ambiguous": "Több előadót is találtam ezen a néven. Kérlek, pontosíts.",
+    "playing": "{artist} lejátszása.",
+    "unconfirmed": "Elküldtem a lejátszási kérést, de a hangszóró még nem erősítette meg a lejátszást.",
+    "dispatch_error": "Nem tudom megerősíteni, hogy elindult a lejátszás. Kérlek, ellenőrizd a hangszórót.",
+    "search_error": "A Music Assistant nem válaszolt a zenekeresésre.",
+    "stopped": "Lejátszás leállítva.",
+    "paused": "Lejátszás szüneteltetve.",
+    "inactive": "A zene már le van állítva.",
+    "control_unconfirmed": "Elküldtem a parancsot, de a hangszóró még nem erősítette meg a leállítást.",
+    "control_error": "Nem tudom megerősíteni, hogy leállt a lejátszás. Kérlek, ellenőrizd a hangszórót.",
+    "control_unavailable": "A hangszóró nem elérhető a Home Assistantban.",
+    "control_missing": "Ehhez a hangszóróhoz nincs beállított Home Assistant médialejátszó."
+  },
+  "label": "Magyar",
+  "controls": {
+    "language": "hu",
+    "settings": {
+      "ignore_whitespace": true
+    },
+    "intents": {
+      "HassMediaStop": {
+        "data": [
+          {
+            "sentences": [
+              "(állítsd le|kapcsold ki) [a] (zenét|lejátszást)[ (ezen a hangszórón|itt)]"
+            ]
+          }
+        ]
+      },
+      "HassMediaPause": {
+        "data": [
+          {
+            "sentences": [
+              "szüneteltesd [a] (zenét|lejátszást)[ (ezen a hangszórón|itt)]"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -98,8 +98,8 @@ def codex_usage():
    if stream:stream.close()
 
 def snapshot(root,provider):
- if provider not in ('codex','openai','deepseek'):raise ValueError('Nieprawidłowy dostawca AI.')
- if provider=='openai':return {'provider':'openai','status':'unsupported','checked_at':time.time()}
+ if provider not in ('codex','openai','deepseek','local'):raise ValueError('Nieprawidłowy dostawca AI.')
+ if provider in ('openai','local'):return {'provider':provider,'status':'unsupported','checked_at':time.time()}
  if provider=='deepseek':
   key=credentials(root,'deepseek')
   if not key:return {'provider':provider,'status':'missing_key'}

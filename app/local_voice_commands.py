@@ -63,7 +63,7 @@ def validate_profiles(value,*,check_defaults=True):
   from mini_timers import UNITS as polish_units,NUMBERS as polish_numbers
   from timer_language_commands import UNITS as other_units,NUMBERS as other_numbers
   built_units={**other_units,**polish_units};built_numbers={**other_numbers,**polish_numbers}
-  scales={'seconds':1,'minutes':60,'hours':3600};separators={'i','and','und','et','y','e','en'}
+  scales={'seconds':1,'minutes':60,'hours':3600};separators={'i','and','und','et','y','e','en','es'}
   for word,unit in unit_map.items():
    if not word.isalpha() or word in separators or word in clean_numbers or word in built_numbers or word in built_units and built_units[word]!=scales[unit]:raise ValueError('Własna jednostka koliduje z istniejącym znaczeniem.')
   for word,number in clean_numbers.items():
@@ -154,7 +154,7 @@ def number_value(words,numbers):
  if len(words)==1 and words[0].isdigit():return int(words[0]) if len(words[0])<=6 else None
  literal=numbers.get(' '.join(words))
  if literal is not None:return literal
- if len(words)==3 and words[1] in ('i','and','und','et','y','e','en'):words=[words[0],words[2]]
+ if len(words)==3 and words[1] in ('i','and','und','et','y','e','en','es'):words=[words[0],words[2]]
  if len(words)!=2:return None
  tens,ones=(numbers.get(word) for word in words)
  if type(tens) is int and type(ones) is int and tens>=20 and tens%10==0 and 1<=ones<=9:return tens+ones
@@ -166,7 +166,7 @@ def duration(text,current):
   for word in current.get('units',{}).get(key,[]):units[normalize(word)]=scale
  pending=[];total=0;seen=False
  for word in normalize(text).split():
-  if word in ('i','and','und','et','y','e','en') and not pending:continue
+  if word in ('i','and','und','et','y','e','en','es') and not pending:continue
   if word in units:
    count=number_value(pending,numbers) if pending else 1
    if count is None:return None

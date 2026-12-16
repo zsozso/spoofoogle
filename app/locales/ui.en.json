@@ -1562,5 +1562,16 @@
   "Pobierz raport diagnostyczny": "Download diagnostic report",
   "Certyfikaty serwera (wspólne): {12}": "Shared server certificates: {12}",
   "Konfiguracja rozruchowa/OAuth tego głośnika: {13}": "This speaker’s bootstrap/OAuth configuration: {13}",
-  "Publiczna konfiguracja: {14}": "Public configuration: {14}"
+  "Publiczna konfiguracja: {14}": "Public configuration: {14}",
+  "Nieprawidłowy adres lokalnego serwera LLM.": "Invalid local LLM server URL.",
+  "Podaj poprawny adres HTTP(S) lokalnego serwera LLM.": "Enter a valid HTTP(S) URL for the local LLM server.",
+  "Wybierz Codex CLI, OpenAI API, DeepSeek API lub lokalny LLM.": "Choose Codex CLI, OpenAI API, DeepSeek API, or Local LLM.",
+  "Local LLM (OpenAI API)": "Local LLM (OpenAI API)",
+  "Adres lokalnego serwera LLM": "Local LLM server URL",
+  "http://127.0.0.1:11434/v1": "http://127.0.0.1:11434/v1",
+  "Kompatybilny z OpenAI API (Ollama, llama-server, vLLM, LM Studio).": "OpenAI API compatible (Ollama, llama-server, vLLM, LM Studio).",
+  "HA jest opcjonalny. Klucze i modele OpenAI, DeepSeek oraz Local LLM są zapisywane osobno.": "HA is optional. OpenAI, DeepSeek, and Local LLM keys and models are saved separately.",
+  "Opcjonalny dla lokalnego serwera": "Optional for a local server",
+  "Klucz API nie jest wymagany dla lokalnego serwera.": "An API key is not required for a local server.",
+  "Local LLM używa lokalnego endpointu Chat Completions (/v1/chat/completions) z obsługą narzędzi MCP.": "Local LLM uses the local Chat Completions endpoint (/v1/chat/completions) with MCP tool support."
 }

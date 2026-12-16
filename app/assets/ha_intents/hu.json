@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "language": "hu",
+  "domains": {
+    "light": [
+      "lámpa",
+      "lámpák",
+      "lámpát",
+      "villany",
+      "villanyt",
+      "világítás",
+      "világítást",
+      "fény",
+      "fények",
+      "fényt"
+    ],
+    "climate": [
+      "termosztát",
+      "termosztátot",
+      "fűtés",
+      "fűtést",
+      "klíma",
+      "klímát",
+      "hűtés"
+    ],
+    "cover": [
+      "redőny",
+      "redőnyök",
+      "redőnyt",
+      "reluxa",
+      "függöny",
+      "függönyt",
+      "árnyékoló"
+    ],
+    "media_player": [
+      "zene",
+      "zenét",
+      "hangszóró",
+      "hangszórók",
+      "televízió",
+      "tévé",
+      "tévét",
+      "lejátszás",
+      "média"
+    ],
+    "sensor": [
+      "hőmérséklet",
+      "hőmérsékletet",
+      "páratartalom",
+      "érzékelő",
+      "érzékelők",
+      "szenzor",
+      "szenzorok"
+    ],
+    "switch": [
+      "konnektor",
+      "konnektorok",
+      "konnektort",
+      "dugalj",
+      "kapcsoló",
+      "kapcsolók",
+      "kapcsolót"
+    ]
+  },
+  "read_prefixes": [
+    "melyik",
+    "melyek",
+    "mi",
+    "mik",
+    "hány",
+    "mennyi",
+    "ég",
+    "égnek",
+    "be van kapcsolva",
+    "ellenőrizd",
+    "mutasd",
+    "listázd",
+    "mondd meg melyik",
+    "mondd meg mi",
+    "meg tudod nézni"
+  ],
+  "control_words": [
+    "kapcsold",
+    "kapcsolj",
+    "állítsd",
+    "állíts",
+    "nyisd",
+    "húzd",
+    "csukd",
+    "zárd",
+    "oldd",
+    "játssz",
+    "játszd",
+    "indítsd",
+    "indíts",
+    "állítsd le",
+    "töröld",
+    "szüntesd",
+    "változtasd",
+    "vedd",
+    "tekerd"
+  ],
+  "politeness": [
+    "kérlek",
+    "légy szíves",
+    "legyél szíves"
+  ]
+}

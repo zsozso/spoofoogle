@@ -157,7 +157,7 @@ def get_settings(root=ROOT):
     from agent_preferences import selected_model
     model=selected_model(root) or 'Domyślny model Codexa'
     backend=read_json(root/'assistant_backend.json',{}).get('backend','unknown')
-    if backend in ('openai','deepseek'):
+    if backend in ('openai','deepseek','local'):
         from ai_backend_settings import config as api_config
         model=api_config(root)['model']
     return {'device':{'name':device.get('name','Google Home Mini'),'room':device.get('room',''),

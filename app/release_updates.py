@@ -66,7 +66,7 @@ def source_path(name):
     if len(parts)==2:return p.suffix=='.py' or p.name=='piper_catalog.json'
     if parts[1]=='panel':return len(parts)==3 and p.suffix in ('.js','.css','.html','.svg','.png','.ico')
     if parts[1]=='locales':return len(parts)==3 and p.suffix=='.json'
-    if parts[1]=='voice_agent':return len(parts)==3 and p.name in (('AGENTS.md',)+tuple(name for code in ('pl','en','de','fr','es','it','nl') for name in ('AGENTS.'+code+'.md','instructions.'+code+'.json')))
+    if parts[1]=='voice_agent':return len(parts)==3 and p.name in (('AGENTS.md',)+tuple(name for code in ('pl','en','de','fr','es','it','nl','hu') for name in ('AGENTS.'+code+'.md','instructions.'+code+'.json')))
     if parts[1]=='public_tls':return len(parts)==3 and p.suffix in ('.pem','.crt','.md') and 'key' not in p.name.lower()
     if parts[1]=='assets':
         return len(parts)==3 and p.name in ('control_config.grpc','mic_flac_header.bin','speech_template.grpc','speech_template_manifest.json') or len(parts)==4 and parts[2] in ('music_intents','local_commands','speech_compat','ha_intents','speech_messages') and p.suffix=='.json'

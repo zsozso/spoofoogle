@@ -6,7 +6,7 @@ import speech_system_messages as messages
 
 class SystemMessageCatalogTests(unittest.TestCase):
  def test_all_seven_languages_have_the_same_message_identifiers(self):
-  data=messages.catalog();self.assertEqual(set(data),{'pl','en','de','fr','es','it','nl'});self.assertEqual(len(data['en']),18)
+  data=messages.catalog();self.assertEqual(set(data),{'pl','en','de','fr','es','it','nl','hu'});self.assertEqual(len(data['en']),18)
   for code,rows in data.items():
    self.assertEqual(set(rows),set(data['en']))
    with patch.object(messages,'selected',return_value=code):

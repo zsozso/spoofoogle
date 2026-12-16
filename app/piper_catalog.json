@@ -244,6 +244,72 @@
           "md5_digest": "0ead1c021e41c7c3a3889010c5357c75"
         }
       }
+    },
+    {
+      "id": "hu_HU-anna-medium",
+      "name": "anna",
+      "quality": "medium",
+      "language": "hu",
+      "language_code": "hu_HU",
+      "size_bytes": 63228090,
+      "model_card_path": "hu/hu_HU/anna/medium/MODEL_CARD",
+      "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/hu/hu_HU/anna/medium/MODEL_CARD",
+      "repository": "rhasspy/piper-voices",
+      "revision": "7e394cbe8861b97c4b4bccbae60f2ce57dcd916f",
+      "files": {
+        "hu/hu_HU/anna/medium/hu_HU-anna-medium.onnx": {
+          "size_bytes": 63221984,
+          "md5_digest": "1d3fdb2f6718786c897d529801935706"
+        },
+        "hu/hu_HU/anna/medium/hu_HU-anna-medium.onnx.json": {
+          "size_bytes": 6106,
+          "md5_digest": "c2030d63dea2d058057cd49fda8ee8fe"
+        }
+      }
+    },
+    {
+      "id": "hu_HU-berta-medium",
+      "name": "berta",
+      "quality": "medium",
+      "language": "hu",
+      "language_code": "hu_HU",
+      "size_bytes": 63228093,
+      "model_card_path": "hu/hu_HU/berta/medium/MODEL_CARD",
+      "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/hu/hu_HU/berta/medium/MODEL_CARD",
+      "repository": "rhasspy/piper-voices",
+      "revision": "7e394cbe8861b97c4b4bccbae60f2ce57dcd916f",
+      "files": {
+        "hu/hu_HU/berta/medium/hu_HU-berta-medium.onnx": {
+          "size_bytes": 63221984,
+          "md5_digest": "82da9f0a2ad67ade88f1f37afcf3e1ef"
+        },
+        "hu/hu_HU/berta/medium/hu_HU-berta-medium.onnx.json": {
+          "size_bytes": 6109,
+          "md5_digest": "c2430856330d4ca90b87922f0aac7c9c"
+        }
+      }
+    },
+    {
+      "id": "hu_HU-imre-medium",
+      "name": "imre",
+      "quality": "medium",
+      "language": "hu",
+      "language_code": "hu_HU",
+      "size_bytes": 63228090,
+      "model_card_path": "hu/hu_HU/imre/medium/MODEL_CARD",
+      "model_card_url": "https://huggingface.co/rhasspy/piper-voices/blob/7e394cbe8861b97c4b4bccbae60f2ce57dcd916f/hu/hu_HU/imre/medium/MODEL_CARD",
+      "repository": "rhasspy/piper-voices",
+      "revision": "7e394cbe8861b97c4b4bccbae60f2ce57dcd916f",
+      "files": {
+        "hu/hu_HU/imre/medium/hu_HU-imre-medium.onnx": {
+          "size_bytes": 63221984,
+          "md5_digest": "acb2bfc3d356c4b55c2139e5ce330db1"
+        },
+        "hu/hu_HU/imre/medium/hu_HU-imre-medium.onnx.json": {
+          "size_bytes": 6106,
+          "md5_digest": "536cd4d9b359f6448811754fb79f0cd3"
+        }
+      }
     }
   ]
 }

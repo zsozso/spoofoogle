@@ -228,9 +228,9 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as error:return self.reply(400,{'error':str(error)})
         if path=='/api/ai/models':
             try:
-                if set(data)-{'api_key','provider'}:raise ValueError('Nieprawidłowe żądanie listy modeli.')
+                if set(data)-{'api_key','provider','base_url'}:raise ValueError('Nieprawidłowe żądanie listy modeli.')
                 from api_model_catalog import available_models
-                return self.reply(200,available_models(self.server.root,key=data.get('api_key'),provider=data.get('provider')))
+                return self.reply(200,available_models(self.server.root,key=data.get('api_key'),provider=data.get('provider'),base_url=data.get('base_url')))
             except ValueError as error:return self.reply(400,{'error':str(error)})
         if path in ('/api/ai','/api/ai/check'):
             try:

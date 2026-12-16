@@ -4,6 +4,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 DEFAULT_MODEL='gpt-6.2-sol'
+DEFAULT_LOCAL_BASE_URL='http://127.0.0.1:11434/v1'
+DEFAULT_LOCAL_MODEL='qwen3:4b'
 
 def shared_root(root):
  root=Path(root);path=root/'assistant_backend.json'
@@ -19,25 +21,43 @@ def secret(root):
  value=_read(secret_path(root),{})
  return value if isinstance(value,dict) else {}
 
-API_DEFAULTS={'openai':{'model':DEFAULT_MODEL,'web_search':True},'deepseek':{'model':'deepseek-flash','web_search':False}}
+API_DEFAULTS={'openai':{'model':DEFAULT_MODEL,'web_search':True},'deepseek':{'model':'deepseek-flash','web_search':False},'local':{'model':DEFAULT_LOCAL_MODEL,'base_url':DEFAULT_LOCAL_BASE_URL,'web_search':False}}
 
-def api_provider(backend):return 'deepseek' if backend=='deepseek' else 'openai'
+def api_provider(backend):return backend if backend in API_DEFAULTS else 'openai'
 
-def credential_name(backend):return 'deepseek_api_key' if api_provider(backend)=='deepseek' else 'api_key'
+def credential_name(backend):
+ provider=api_provider(backend)
+ return 'deepseek_api_key' if provider=='deepseek' else 'local_api_key' if provider=='local' else 'api_key'
 
 def credentials(root,backend=None):
  backend=backend or config(root)['backend'];provider=api_provider(backend)
- return secret(root).get(credential_name(provider)) or os.environ.get('DEEPSEEK_API_KEY' if provider=='deepseek' else 'OPENAI_API_KEY','')
+ env_name='DEEPSEEK_API_KEY' if provider=='deepseek' else 'LOCAL_LLM_API_KEY' if provider=='local' else 'OPENAI_API_KEY'
+ return secret(root).get(credential_name(provider)) or os.environ.get(env_name,'')
+
+def validate_base_url(value):
+ if not isinstance(value,str) or not 1<=len(value.strip())<=2048 or any(ord(c)<32 for c in value):raise ValueError('Nieprawidłowy adres lokalnego serwera LLM.')
+ value=value.strip()
+ try:parsed=urlsplit(value)
+ except ValueError:raise ValueError('Nieprawidłowy adres lokalnego serwera LLM.') from None
+ if parsed.scheme not in ('http','https') or not parsed.hostname or parsed.username or parsed.password or parsed.fragment:raise ValueError('Podaj poprawny adres HTTP(S) lokalnego serwera LLM.')
+ return value
 
 def config(root,backend=None):
  value=_read(shared_root(root)/'assistant_backend.json',{});backend=backend or value.get('backend','codex');provider=api_provider(backend);options=value.get(provider,{})
- return {'backend':backend,'model':options.get('model',API_DEFAULTS[provider]['model']),'web_search':options.get('web_search',API_DEFAULTS[provider]['web_search']) if provider=='openai' else False}
+ result={'backend':backend,'model':options.get('model',API_DEFAULTS[provider]['model']),'web_search':options.get('web_search',API_DEFAULTS[provider]['web_search']) if provider=='openai' else False}
+ if provider=='local':result['base_url']=options.get('base_url',DEFAULT_LOCAL_BASE_URL)
+ return result
 
 def check_path(root,backend):return shared_root(root).parent/('runtime/'+api_provider(backend)+'_connection_check.json')
 
+def connection_check_fingerprint(options,key,connection):
+ provider=api_provider(options.get('backend'))
+ payload=[options['model'],options.get('base_url',DEFAULT_LOCAL_BASE_URL),key,connection] if provider=='local' else [options['model'],key,connection]
+ return _fingerprint(payload)
+
 def connection_check(root,options,key,connection):
  check=_read(check_path(root,options['backend']),{})
- if check.get('fingerprint')!=_fingerprint([options['model'],key,connection]):return {'ok':False,'stale':bool(check),'checked_at':check.get('checked_at')}
+ if check.get('fingerprint')!=connection_check_fingerprint(options,key,connection):return {'ok':False,'stale':bool(check),'checked_at':check.get('checked_at')}
  return check
 
 
@@ -101,18 +121,18 @@ def _write(path,value,private=False):
 
 def save(root,data):
  from speaker_settings import config_lock
- if not isinstance(data,dict) or set(data)-{'expected_revision','backend','api_provider','cli_model','model','web_search','api_key','clear_api_key','mcp_url','mcp_token'}:raise ValueError('Nieprawidłowe ustawienia backendu AI.')
+ if not isinstance(data,dict) or set(data)-{'expected_revision','backend','api_provider','cli_model','model','base_url','web_search','api_key','clear_api_key','mcp_url','mcp_token'}:raise ValueError('Nieprawidłowe ustawienia backendu AI.')
  expected=data.get('expected_revision')
  if not isinstance(expected,str):raise ValueError('Odśwież ustawienia AI przed zapisem.')
  for field in ('web_search','clear_api_key'):
   if field in data and type(data[field]) is not bool:raise ValueError('Nieprawidłowy przełącznik AI.')
- for field in ('api_key','mcp_url','mcp_token'):
+ for field in ('api_key','base_url','mcp_url','mcp_token'):
   if field in data and (not isinstance(data[field],str) or len(data[field])>2048 or any(ord(c)<32 for c in data[field])):raise ValueError('Nieprawidłowy sekret lub adres MCP.')
  with config_lock(shared_root(root)):
   current=public_state(root)
   if current['revision']!=expected:raise ValueError('Ustawienia AI zmieniły się. Odśwież panel przed zapisem.')
   backend=data.get('backend',config(root)['backend'])
-  if backend not in ('codex','openai','deepseek'):raise ValueError('Wybierz Codex CLI, OpenAI API lub DeepSeek API.')
+  if backend not in ('codex','openai','deepseek','local'):raise ValueError('Wybierz Codex CLI, OpenAI API, DeepSeek API lub lokalny LLM.')
   if 'cli_model' in data:
    from agent_preferences import validate
    if backend!='codex':raise ValueError('Model Codex CLI dotyczy połączenia Codex CLI.')
@@ -120,16 +140,20 @@ def save(root,data):
   provider=data.get('api_provider',api_provider(backend))
   if not isinstance(provider,str) or provider not in API_DEFAULTS or backend!='codex' and provider!=backend:raise ValueError('Nieprawidłowy dostawca API.')
   proposed={**config(root,provider),'backend':backend};stored=secret(root)
-  for field in ('model','web_search'):
+  for field in ('model','web_search','base_url'):
    if field in data:proposed[field]=data[field]
-  if not isinstance(proposed['model'],str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}',proposed['model']):raise ValueError('Nieprawidłowa nazwa modelu API.')
+  model_pattern=r'[A-Za-z0-9][A-Za-z0-9_.:/-]{0,149}' if provider=='local' else r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}'
+  if not isinstance(proposed['model'],str) or not re.fullmatch(model_pattern,proposed['model']) or '..' in proposed['model'] or proposed['model'].endswith('/'):raise ValueError('Nieprawidłowa nazwa modelu API.')
   if provider=='deepseek':
    if not proposed['model'].startswith('deepseek-'):raise ValueError('Wybierz model DeepSeek z listy modeli tego dostawcy.')
+   proposed['web_search']=False
+  elif provider=='local':
+   proposed['base_url']=validate_base_url(proposed.get('base_url',DEFAULT_LOCAL_BASE_URL))
    proposed['web_search']=False
   name=credential_name(provider)
   if data.get('clear_api_key'):stored.pop(name,None)
   if data.get('api_key'):
-   if not data['api_key'].startswith('sk-') or len(data['api_key'])<20:raise ValueError('Nieprawidłowy format klucza API.')
+   if provider!='local' and (not data['api_key'].startswith('sk-') or len(data['api_key'])<20):raise ValueError('Nieprawidłowy format klucza API.')
    stored[name]=data['api_key']
   if data.get('mcp_url'):
    try:url=urlsplit(data['mcp_url'])
@@ -139,17 +163,19 @@ def save(root,data):
   elif data.get('mcp_token'):
    if not stored.get('mcp_url'):raise ValueError('Podaj adres MCP razem z tokenem.')
    stored['mcp_token']=data['mcp_token']
-  key=stored.get(name) or os.environ.get('DEEPSEEK_API_KEY' if provider=='deepseek' else 'OPENAI_API_KEY','')
+  env_name='DEEPSEEK_API_KEY' if provider=='deepseek' else 'LOCAL_LLM_API_KEY' if provider=='local' else 'OPENAI_API_KEY'
+  key=stored.get(name) or os.environ.get(env_name,'')
  checked=None
  if backend in API_DEFAULTS:
-  if not key:raise ValueError('Najpierw podaj klucz API wybranego dostawcy.')
+  if backend!='local' and not key:raise ValueError('Najpierw podaj klucz API wybranego dostawcy.')
   if not current['dependencies_ready']:raise ValueError('Zainstaluj biblioteki API i MCP na serwerze.')
   from openai_api_backend import check_connection
   checked=check_connection(root,options=proposed,key=key,connection=optional_mcp_connection(root,stored))
  with config_lock(shared_root(root)):
   if public_state(root)['revision']!=expected:raise ValueError('Ustawienia AI zmieniły się podczas sprawdzania. Odśwież panel.')
   path=shared_root(root)/'assistant_backend.json';raw=_read(path,{})
-  raw.update(backend=backend);raw[provider]={k:proposed[k] for k in ('model','web_search')}
+  raw.update(backend=backend);fields=('model','base_url','web_search') if provider=='local' else ('model','web_search')
+  raw[provider]={k:proposed[k] for k in fields}
   if 'cli_model' in data:raw['codex']={**raw.get('codex',{}),'model':data['cli_model']}
   _write(secret_path(root),stored,private=True);_write(path,raw)
   if checked:_write(check_path(root,provider),checked)
@@ -165,7 +191,7 @@ def check(root):
 
 def delete_key(root,data):
  from speaker_settings import config_lock
- if not isinstance(data,dict) or set(data)!={'provider','expected_revision'} or data.get('provider') not in ('openai','deepseek'):raise ValueError('Nieprawidłowe żądanie usunięcia klucza API.')
+ if not isinstance(data,dict) or set(data)!={'provider','expected_revision'} or data.get('provider') not in ('openai','deepseek','local'):raise ValueError('Nieprawidłowe żądanie usunięcia klucza API.')
  with config_lock(shared_root(root)):
   if public_state(root)['revision']!=data['expected_revision']:raise ValueError('Ustawienia AI zmieniły się. Odśwież panel przed zapisem.')
   stored=secret(root);name=credential_name(data['provider'])

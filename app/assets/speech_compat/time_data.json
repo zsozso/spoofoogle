@@ -215,6 +215,66 @@
         "vijftig": 50,
         "zestig": 60
       }
+    },
+    "hu": {
+      "units": {
+        "seconds": [
+          "masodperc",
+          "masodpercre",
+          "masodperces"
+        ],
+        "minutes": [
+          "perc",
+          "percre",
+          "perces"
+        ],
+        "hours": [
+          "ora",
+          "orara",
+          "oras"
+        ]
+      },
+      "numbers": {
+        "egy": 1,
+        "ketto": 2,
+        "ket": 2,
+        "harom": 3,
+        "negy": 4,
+        "ot": 5,
+        "hat": 6,
+        "het": 7,
+        "nyolc": 8,
+        "kilenc": 9,
+        "tiz": 10,
+        "tizenegy": 11,
+        "tizenketto": 12,
+        "tizenket": 12,
+        "tizenharom": 13,
+        "tizennegy": 14,
+        "tizenot": 15,
+        "tizenhat": 16,
+        "tizenhet": 17,
+        "tizennyolc": 18,
+        "tizenkilenc": 19,
+        "husz": 20,
+        "huszonegy": 21,
+        "huszonketto": 22,
+        "huszonket": 22,
+        "huszonharom": 23,
+        "huszonnegy": 24,
+        "huszonot": 25,
+        "huszonhat": 26,
+        "huszonhet": 27,
+        "huszonnyolc": 28,
+        "huszonkilenc": 29,
+        "harminc": 30,
+        "harmincot": 35,
+        "negyven": 40,
+        "negyvenot": 45,
+        "otven": 50,
+        "otvenot": 55,
+        "hatvan": 60
+      }
     }
   },
   "number_aliases": {

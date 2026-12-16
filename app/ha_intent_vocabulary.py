@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from conversation_end import normalize
 FOLDER=Path(__file__).parent/'assets/ha_intents'
-LANGUAGES=('pl','en','de','fr','es','it','nl')
+LANGUAGES=('pl','en','de','fr','es','it','nl','hu')
 @lru_cache(maxsize=8)
 def vocabulary(language):
  value=json.loads((FOLDER/(language+'.json')).read_text(encoding='utf-8-sig'))

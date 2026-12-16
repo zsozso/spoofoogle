@@ -54,3 +54,13 @@ app/*.pem
 .env.*
 *.zip
 *.tar.gz
+
+# Local AI agent instructions & skill directories
+/AGENTS.md
+/CLAUDE.md
+**/.claude/
+**/.antigravity/
+**/.cursor/
+**/.agent/
+**/.agents/
+**/.gemini/

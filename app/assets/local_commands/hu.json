@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "language": "hu",
+  "phrases": {
+    "timer_create": [
+      "állíts be egy időzítőt {duration}",
+      "állíts be időzítőt {duration}",
+      "indíts egy időzítőt {duration}",
+      "állíts be egy időzítőt {duration} néven {name}",
+      "állíts be időzítőt {duration} néven {name}"
+    ],
+    "timer_cancel": [
+      "töröld az időzítőt",
+      "állítsd le az időzítőt",
+      "kapcsold ki az időzítőt",
+      "töröld az időzítőt {name}"
+    ],
+    "timer_cancel_all": [
+      "töröld az összes időzítőt",
+      "állítsd le az összes időzítőt"
+    ],
+    "timer_list": [
+      "listázd az időzítőket",
+      "mutasd az időzítőket",
+      "mennyi idő van hátra",
+      "mennyi idő van hátra az időzítőből"
+    ],
+    "timer_silence": [
+      "némítsd az időzítőt",
+      "némítsd el az időzítőt",
+      "csendesítsd el az időzítőt",
+      "állítsd le a csengést"
+    ],
+    "timer_stop": [
+      "állj",
+      "stop",
+      "elég"
+    ],
+    "conversation_end": [
+      "állj",
+      "stop",
+      "köszönöm",
+      "köszi",
+      "ennyi",
+      "ennyi volt",
+      "rendben köszönöm"
+    ],
+    "ha_sync": [
+      "szinkronizáld az eszközöket",
+      "frissítsd az eszközöket",
+      "frissítsd az eszközlistát",
+      "szinkronizáld a home assistant eszközöket",
+      "frissítsd a home assistant eszközöket"
+    ],
+    "ha_sync_status": [
+      "eszközszinkronizálás állapota",
+      "ellenőrizd az eszközszinkronizálást"
+    ]
+  },
+  "units": {
+    "seconds": [
+      "másodperc",
+      "másodpercre",
+      "másodperces"
+    ],
+    "minutes": [
+      "perc",
+      "percre",
+      "perces"
+    ],
+    "hours": [
+      "óra",
+      "órára",
+      "órás"
+    ]
+  },
+  "numbers": {
+    "egy": 1,
+    "kettő": 2,
+    "két": 2,
+    "három": 3,
+    "négy": 4,
+    "öt": 5,
+    "hat": 6,
+    "hét": 7,
+    "nyolc": 8,
+    "kilenc": 9,
+    "tíz": 10,
+    "tizenegy": 11,
+    "tizenkettő": 12,
+    "tizenkét": 12,
+    "tizenhárom": 13,
+    "tizennégy": 14,
+    "tizenöt": 15,
+    "tizenhat": 16,
+    "tizenhét": 17,
+    "tizennyolc": 18,
+    "tizenkilenc": 19,
+    "húsz": 20,
+    "huszonegy": 21,
+    "huszonkettő": 22,
+    "huszonkét": 22,
+    "huszonhárom": 23,
+    "huszonnégy": 24,
+    "huszonöt": 25,
+    "huszonhat": 26,
+    "huszonhét": 27,
+    "huszonnyolc": 28,
+    "huszonkilenc": 29,
+    "harminc": 30,
+    "harmincöt": 35,
+    "negyven": 40,
+    "negyvenöt": 45,
+    "ötven": 50,
+    "ötvenöt": 55,
+    "hatvan": 60
+  }
+}

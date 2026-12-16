@@ -18,6 +18,7 @@ SAMPLES={
  'es':('reproduce Example Artist en este altavoz','detén la música','pausa la música','qué luces están encendidas','apaga la luz','y','por qué el cielo es azul','por qué la lámpara está apagada'),
  'it':('riproduci Example Artist su questo altoparlante','ferma la musica','metti in pausa la musica','quali luci sono accese','spegni la luce','e','perché il cielo è blu','perché la lampada è spenta'),
  'nl':('speel Example Artist op deze luidspreker','stop de muziek','pauzeer de muziek','welke lampen zijn aan','doe het licht uit','en','waarom is de hemel blauw','waarom is de lamp donker'),
+ 'hu':('játssz Example Artist ezen a hangszórón','állítsd le a zenét','szüneteltesd a zenét','melyik lámpák égnek','kapcsold le a lámpát','és','miért kék az ég','miért nem ég a lámpa'),
 }
 class MultilingualAssistantTests(unittest.TestCase):
  def setUp(self):

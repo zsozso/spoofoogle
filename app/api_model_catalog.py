@@ -1,6 +1,6 @@
 """Read-only, credential-scoped model catalog for the authenticated dashboard."""
 import asyncio,hashlib,logging,threading,time
-from ai_backend_settings import credentials,config,api_provider
+from ai_backend_settings import credentials,config,api_provider,validate_base_url,DEFAULT_LOCAL_BASE_URL
 
 _models_lock=threading.Lock()
 _models_cache={}
@@ -9,12 +9,13 @@ def _record(item):
  if isinstance(item,dict):return item
  if callable(getattr(item,'model_dump',None)):return item.model_dump()
  return getattr(item,'__dict__',{})
-def _candidate(item):
+def _candidate(item,provider='openai'):
  import re
  data=_record(item)
  if not isinstance(data,dict):return None
  name=data.get('id')
- if not isinstance(name,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}',name):return None
+ pattern=r'[A-Za-z0-9][A-Za-z0-9_.:/-]{0,149}' if provider=='local' else r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}'
+ if not isinstance(name,str) or not re.fullmatch(pattern,name) or '..' in name or name.endswith('/'):return None
  inputs=data.get('input_modalities');outputs=data.get('output_modalities')
  if isinstance(inputs,list) and 'text' not in inputs or isinstance(outputs,list) and 'text' not in outputs:return None
  confirmed=isinstance(inputs,list) and 'text' in inputs and isinstance(outputs,list) and 'text' in outputs
@@ -23,12 +24,17 @@ def _candidate(item):
  if not confirmed and re.search(blocked,name,re.I):return None
  return name
 
-def available_models(root,key=None,provider=None):
+def available_models(root,key=None,provider=None,base_url=None):
  provider=provider or api_provider(config(root)['backend'])
- if provider not in ('openai','deepseek'):raise ValueError('Nieprawidłowy dostawca API.')
- key=key or credentials(root,provider)
- if not isinstance(key,str) or not key.startswith('sk-') or len(key)<20 or len(key)>2048 or any(ord(c)<33 for c in key):raise ValueError('Podaj poprawny klucz API wybranego dostawcy.')
- identity=hashlib.sha256((provider+'|'+key).encode()).hexdigest()
+ if provider not in ('openai','deepseek','local'):raise ValueError('Nieprawidłowy dostawca API.')
+ key=key if key is not None and key!='' else credentials(root,provider)
+ resolved_url=None
+ if provider=='local':
+  resolved_url=validate_base_url(base_url or config(root,'local').get('base_url',DEFAULT_LOCAL_BASE_URL))
+  if key and (not isinstance(key,str) or len(key)>2048 or any(ord(c)<33 for c in key)):raise ValueError('Podaj poprawny klucz API wybranego dostawcy.')
+ else:
+  if not isinstance(key,str) or not key.startswith('sk-') or len(key)<20 or len(key)>2048 or any(ord(c)<33 for c in key):raise ValueError('Podaj poprawny klucz API wybranego dostawcy.')
+ identity=hashlib.sha256((provider+'|'+(resolved_url or '')+'|'+key).encode()).hexdigest()
  with _models_lock:
   cached=_models_cache.get(identity)
   if cached and time.monotonic()-cached[0]<300:return {'models':cached[1]}
@@ -36,13 +42,14 @@ def available_models(root,key=None,provider=None):
   from openai import AsyncOpenAI
   import httpx
   for name in ('httpx','httpcore'):logging.getLogger(name).setLevel(logging.CRITICAL)
-  async with AsyncOpenAI(api_key=key,**({'base_url':'https://api.deepseek.com'} if provider=='deepseek' else {}),max_retries=0,timeout=10,http_client=httpx.AsyncClient(trust_env=False)) as client:
+  extra={'base_url':'https://api.deepseek.com'} if provider=='deepseek' else {'base_url':resolved_url} if provider=='local' else {}
+  async with AsyncOpenAI(api_key=key or ('local' if provider=='local' else ''),**extra,max_retries=0,timeout=10,http_client=httpx.AsyncClient(trust_env=False)) as client:
    page=await client.models.list();names=set();pages=0
    while True:
     pages+=1
     if pages>20:raise ValueError('Model catalog exceeds pagination limit')
     for item in page.data:
-     name=_candidate(item)
+     name=_candidate(item,provider)
      if name and (provider!='deepseek' or name.startswith('deepseek-')):names.add(name)
     if not callable(getattr(page,'has_next_page',None)) or not page.has_next_page():break
     page=await page.get_next_page()

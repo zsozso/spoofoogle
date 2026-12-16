@@ -6,13 +6,14 @@ from local_voice_commands import profile,validate_profiles,matches
 from mini_timers import parse
 from panel_data import atomic_json
 
-LANGUAGES=('pl','en','de','fr','es','it','nl')
+LANGUAGES=('pl','en','de','fr','es','it','nl','hu')
 SAMPLES={
  'de':('stelle einen timer auf fünfundvierzig minuten',2700,'stelle einen timer auf eine stunde und fünf minuten namens tee'),
  'fr':('mets un minuteur pour vingt et une minutes',1260,'mets un minuteur pour une heure et cinq minutes nommé thé'),
  'es':('pon un temporizador de treinta y dos minutos',1920,'pon un temporizador de una hora y cinco minutos llamado té'),
  'it':('imposta un timer per ventitré minuti',1380,'imposta un timer per un ora e cinque minuti chiamato tè'),
  'nl':('zet een timer voor tweeëntwintig minuten',1320,'zet een timer voor een uur en vijf minuten met de naam thee'),
+ 'hu':('állíts be egy időzítőt huszonöt percre',1500,'állíts be egy időzítőt egy óra és öt perc néven tea'),
 }
 class MultilingualCommandsTests(unittest.TestCase):
  def setUp(self):

@@ -63,6 +63,15 @@
         "fahrenheit": "graden Fahrenheit"
       },
       "decimal_separator": ","
+    },
+    "hu": {
+      "answer": "A hőmérséklet {value} {unit}.",
+      "unavailable": "A hőmérséklet-érzékelő jelenleg nem elérhető.",
+      "units": {
+        "celsius": "Celsius-fok",
+        "fahrenheit": "Fahrenheit-fok"
+      },
+      "decimal_separator": ","
     }
   }
 }

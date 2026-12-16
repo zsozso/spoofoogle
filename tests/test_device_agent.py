@@ -86,11 +86,11 @@ class DeviceAgentTests(unittest.TestCase):
   from configuration_contract import build_id
   source=Path(__file__).resolve().parents[1]/'app'
   for name in ('agent_context.py','agent_preferences.py','assistant_presentation.py','assistant_instruction_catalog.py','speech_languages.py','configuration_contract.py'):shutil.copyfile(source/name,self.root/name)
-  for language in ('en','pl','de','fr','es','it','nl'):(self.root/('voice_agent/AGENTS.'+language+'.md')).write_bytes((source/('voice_agent/AGENTS.'+language+'.md')).read_bytes())
-  for language in ('en','pl','de','fr','es','it','nl'):(self.root/('voice_agent/instructions.'+language+'.json')).write_bytes((source/('voice_agent/instructions.'+language+'.json')).read_bytes())
+  for language in ('en','pl','de','fr','es','it','nl','hu'):(self.root/('voice_agent/AGENTS.'+language+'.md')).write_bytes((source/('voice_agent/AGENTS.'+language+'.md')).read_bytes())
+  for language in ('en','pl','de','fr','es','it','nl','hu'):(self.root/('voice_agent/instructions.'+language+'.json')).write_bytes((source/('voice_agent/instructions.'+language+'.json')).read_bytes())
   (self.root/'voice_agent/AGENTS.md').write_text(factory_template('en'),encoding='utf-8')
   app=prepare(self.profile,self.root)
-  for language in ('en','pl','de','fr','es','it','nl'):self.assertEqual((app/('voice_agent/AGENTS.'+language+'.md')).resolve(),(self.root/('voice_agent/AGENTS.'+language+'.md')).resolve())
+  for language in ('en','pl','de','fr','es','it','nl','hu'):self.assertEqual((app/('voice_agent/AGENTS.'+language+'.md')).resolve(),(self.root/('voice_agent/AGENTS.'+language+'.md')).resolve())
   script="import json,sys;from pathlib import Path;sys.path.insert(0,sys.argv[1]);from agent_context import effective;from configuration_contract import build_id;c=effective(Path(sys.argv[1]));print(json.dumps({'localized':'Jesteś Spoofoogle' in c['system_instructions'],'english_factory':'You are Spoofoogle' in c['system_instructions'],'build':build_id(Path(sys.argv[1]))}))"
   result=json.loads(subprocess.check_output([sys.executable,'-B','-c',script,str(app)],text=True))
   self.assertTrue(result['localized']);self.assertFalse(result['english_factory']);self.assertEqual(result['build'],build_id(self.root))

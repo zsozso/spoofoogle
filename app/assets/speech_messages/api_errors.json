@@ -84,6 +84,18 @@
       "api_unavailable": "De {provider}-API is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
       "api_error": "Ik kon geen antwoord van de API of Home Assistant krijgen. Probeer het zo opnieuw.",
       "action_uncertain": "Ik kon de Home Assistant-actie niet bevestigen. Controleer de apparaatstatus voordat je de opdracht herhaalt."
+    },
+    "hu": {
+      "insufficient_balance": "A {provider} API fiókon nincs elérhető egyenleg. Töltsd fel a szolgáltató számlázási felületén.",
+      "spend_limit": "A {provider} API költési korlátja elérve. Ellenőrizd a számlázási korlátokat.",
+      "billing_quota": "A {provider} API egyenlege vagy kvótája elfogyott. Ellenőrizd az egyenleget és a korlátokat.",
+      "rate_limited": "A {provider} API átmenetileg korlátozza a kéréseket. Kérlek, próbáld újra később.",
+      "authentication": "A {provider} elutasította az API-kulcsot. Ellenőrizd az asszisztens beállításait.",
+      "model_unavailable": "A kiválasztott {provider} API modell nem elérhető.",
+      "timeout": "A modell vagy a Home Assistant nem válaszolt időben. Kérlek, próbáld újra később.",
+      "api_unavailable": "A {provider} API átmenetileg nem elérhető. Kérlek, próbáld újra később.",
+      "api_error": "Nem sikerült választ kapni a modelltől vagy a Home Assistanttól. Kérlek, próbáld újra egy pillanat múlva.",
+      "action_uncertain": "Nem tudtam megerősíteni a Home Assistant műveletet. Ellenőrizd az eszköz állapotát, mielőtt megismétled."
     }
   }
 }

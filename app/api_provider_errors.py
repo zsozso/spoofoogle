@@ -49,7 +49,7 @@ def message_catalog():
 def message(error,provider='openai',language='pl',action_started=False):
  values=message_catalog();code=language.lower().replace('_','-').split('-')[0] if isinstance(language,str) else 'en'
  messages=values.get(code,values['en']);key='action_uncertain' if action_started else classify(error,provider)['error_code']
- return messages[key].format(provider='DeepSeek' if provider=='deepseek' else 'OpenAI')
+ return messages[key].format(provider='DeepSeek' if provider=='deepseek' else 'Local LLM' if provider=='local' else 'OpenAI')
 
 
 def _identity(root,provider):
@@ -61,7 +61,7 @@ def _path(root,provider):
  return shared_root(root).parent/('runtime/'+provider+'_last_api_error.json')
 
 def record(root,provider,details=None,expected_key=None):
- if provider not in ('openai','deepseek'):return
+ if provider not in ('openai','deepseek','local'):return
  try:
   from ai_backend_settings import shared_root,_write,credentials
   from speaker_settings import config_lock

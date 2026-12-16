@@ -3,7 +3,7 @@ import copy,json,re,string
 from functools import lru_cache
 from pathlib import Path
 FOLDER=Path(__file__).resolve().parent/'voice_agent'
-LANGUAGES=('pl','en','de','fr','es','it','nl')
+LANGUAGES=('pl','en','de','fr','es','it','nl','hu')
 FILES=tuple(name for code in LANGUAGES for name in ('AGENTS.'+code+'.md','instructions.'+code+'.json'))
 def template(text,fields):
  if not isinstance(text,str) or not text.strip() or len(text)>12000:raise ValueError('Invalid instruction template')

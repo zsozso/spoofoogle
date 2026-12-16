@@ -566,6 +566,91 @@
       "politeness": [
         "alsjeblieft"
       ]
+    },
+    "hu": {
+      "home_stems": [
+        "kapcsol",
+        "allit",
+        "lamp",
+        "villany",
+        "vilagit",
+        "homersek",
+        "paratart",
+        "erzekel",
+        "szenzor",
+        "futes",
+        "termoszt",
+        "redony",
+        "fuggony",
+        "konnektor",
+        "dugalj",
+        "ajto",
+        "kapu",
+        "ventil",
+        "klima",
+        "porsziv",
+        "hangszor",
+        "televiz",
+        "teve",
+        "idozit",
+        "ebreszt",
+        "riaszt",
+        "otthon",
+        "szoba",
+        "konyha",
+        "nappali",
+        "haloszob",
+        "furdoszob",
+        "garazs",
+        "kert"
+      ],
+      "general_prefixes": [
+        "miert",
+        "ki az",
+        "ki volt",
+        "mi az",
+        "mit jelent",
+        "magyarazd el miert",
+        "magyarazd el mi"
+      ],
+      "math_prefixes": [
+        "mennyi",
+        "szamold ki"
+      ],
+      "math_operators": [
+        "meg",
+        "plusz",
+        "minusz",
+        "szor",
+        "osztva"
+      ],
+      "zero": [
+        "nulla"
+      ],
+      "control_verbs": [
+        "kapcsold",
+        "kapcsolj",
+        "allitsd",
+        "allits",
+        "nyisd",
+        "csukd",
+        "zard",
+        "torold",
+        "inditsd"
+      ],
+      "connectors": [
+        "es",
+        "aztan",
+        "majd",
+        "ha",
+        "amikor",
+        "utana",
+        "elotte"
+      ],
+      "politeness": [
+        "kerlek",
+        "legy szives"
+      ]
     }
   }
 }

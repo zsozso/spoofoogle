@@ -8,7 +8,7 @@ from conversation_end import normalize
 
 from timer_vocabulary import time_data,extra_numbers
 NUMBERS={};UNITS={}
-for language in ('en','de','fr','es','it','nl'):
+for language in ('en','de','fr','es','it','nl','hu'):
  units,numbers=time_data(language);UNITS.update(units);NUMBERS.update(numbers)
 NUMBERS.update(extra_numbers())
 
@@ -21,7 +21,7 @@ def number(words):
 def duration(text):
  words=normalize(text).split();pending=[];total=0;seen=False
  for word in words:
-  if word in ('and','und','et','y','e','en') and not pending:continue
+  if word in ('and','und','et','y','e','en','es') and not pending:continue
   if word in UNITS:
    count=number(pending) if pending else 1
    if count is None:return None
@@ -36,6 +36,7 @@ PATTERNS=(
  (r'(?:pon|configura|inicia) (?:un |el )?temporizador(?: para| de)?(?: (.*))?',r'(?:cancela|deten|para|apaga) (?:el |un )?temporizador(?: (.*))?',('cancela todos los temporizadores',),('cuanto tiempo queda','muestra los temporizadores')),
  (r'(?:imposta|avvia|metti) (?:un |il )?timer(?: per| di)?(?: (.*))?',r'(?:annulla|ferma|spegni) (?:il |un )?timer(?: (.*))?',('annulla tutti i timer',),('quanto tempo rimane','mostra i timer')),
  (r'(?:zet|start|stel) (?:een |de )?(?:timer|afteltimer)(?: voor| op)?(?: (.*))?',r'(?:annuleer|stop|verwijder) (?:de |een )?(?:timer|afteltimer)(?: (.*))?',('annuleer alle timers','stop alle timers'),('hoeveel tijd is er over','toon timers')),
+ (r'(?:allits be|indits|tegyel be) (?:egy |az )?(?:idozitot|timer)(?: (.*))?',r'(?:torold|allitsd le|kapcsold ki) (?:az |egy )?(?:idozitot|timer)(?: (.*))?',('torold az osszes idozitot','allitsd le az osszes idozitot'),('mennyi ido van hatra','mennyi ido van hatra az idozitobol','listazd az idozitoket','mutasd az idozitoket')),
 )
 
 
@@ -48,8 +49,11 @@ def parse(text,language=None,duration_parser=None):
   match=re.fullmatch(create,text)
   if match:
    tail=match[1] or '';name=''
-   for marker in (' named ',' called ',' namens ',' appele ',' llamado ',' chiamato ',' genaamd '):
+   for marker in (' named ',' called ',' namens ',' appele ',' llamado ',' chiamato ',' genaamd ',' neven ',' nevvel '):
     if marker in tail:tail,name=tail.split(marker,1);break
+   if not name and tail.endswith(' neven'):
+    parts=tail[:-6].rsplit(' ',1)
+    if len(parts)==2:tail,name=parts
    seconds=(duration_parser or duration)(tail)
    return ('create',{'seconds':seconds,'name':name}) if seconds and len(name)<=60 else ('invalid',{})
   match=re.fullmatch(cancel,text)

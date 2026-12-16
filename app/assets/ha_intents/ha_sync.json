@@ -49,6 +49,13 @@
       "running": "Ik werk de apparatenlijst van Home Assistant bij. Dit kan even duren.",
       "error": "De apparatenlijst van Home Assistant kon niet worden bijgewerkt. Probeer het later opnieuw.",
       "idle": "De apparaatsynchronisatie is nog niet gestart."
+    },
+    "hu": {
+      "ready": "Frissítettem a Home Assistant eszközlistát.",
+      "recent": "Az eszközlista nemrég frissült.",
+      "running": "Frissítem a Home Assistant eszközlistát. Ez eltarthat egy pillanatig.",
+      "error": "Nem sikerült frissíteni a Home Assistant eszközlistát. Kérlek, próbáld újra később.",
+      "idle": "Az eszközszinkronizálás még nem indult el."
     }
   }
 }
